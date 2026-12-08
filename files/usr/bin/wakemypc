@@ -9,7 +9,7 @@
 # License: MIT
 #
 
-BOT_VERSION="1.0.2"
+BOT_VERSION="1.0.3"
 
 STATE_DIR="/tmp"
 OFFSET_FILE="$STATE_DIR/wakemypc.offset"
@@ -488,7 +488,7 @@ get_updates() {
 	_offset="$1"
 
 	# shellcheck disable=SC2086
-	curl -s --max-time 40 "${API}/getUpdates?offset=${_offset}&timeout=25"
+	curl -s --max-time 20 "${API}/getUpdates?offset=${_offset}&timeout=10"
 }
 
 # ---------------------------------------------------------------------------
