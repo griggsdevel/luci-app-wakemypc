@@ -25,6 +25,7 @@ setup_worker_route() {
 	uci -q set dhcp.@dnsmasq[0].filter_aaaa='1'
 	uci -q commit dhcp
 	/etc/init.d/dnsmasq restart >/dev/null 2>&1
+	sleep 2
 
 	for ip in $(nslookup "$host" 2>/dev/null | sed -n 's/^Address: *//p' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$'); do
 		ip rule show 2>/dev/null | grep -q "to $ip lookup main" || ip rule add to "$ip" lookup main priority 100
