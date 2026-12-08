@@ -10,6 +10,30 @@ USE_PROCD=1
 
 PROG=/usr/bin/wakemypc
 
+# Router-originated traffic to the API host must use the WAN/main table:
+# WARP/steer policy and a stale zapret2 state can otherwise black-hole it.
+setup_worker_route() {
+	local api_base host ip
+
+	api_base=$(uci -q get wakemypc.bot.api_base)
+	[ -n "$api_base" ] || return 0
+
+	host=$(printf '%s' "$api_base" | sed -e 's#^[A-Za-z][A-Za-z0-9+.-]*://##' -e 's#/.*$##' -e 's#:.*$##')
+	[ -n "$host" ] || return 0
+
+	# Cloudflare IPv6 path is broken from many networks; prefer IPv4.
+	uci -q set dhcp.@dnsmasq[0].filter_aaaa='1'
+	uci -q commit dhcp
+	/etc/init.d/dnsmasq restart >/dev/null 2>&1
+
+	for ip in $(nslookup "$host" 2>/dev/null | sed -n 's/^Address: *//p' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$'); do
+		ip rule show 2>/dev/null | grep -q "to $ip lookup main" || ip rule add to "$ip" lookup main priority 100
+	done
+
+	# Refresh DPI-bypass engine: a stale nftables/nfqws state can break router TLS.
+	[ -x /etc/init.d/zapret2 ] && /etc/init.d/zapret2 restart >/dev/null 2>&1
+}
+
 start_service() {
 	local enabled
 
@@ -24,6 +48,8 @@ start_service() {
 		logger -t wakemypc "not started: $PROG is missing"
 		return 0
 	fi
+
+	setup_worker_route
 
 	procd_open_instance
 	procd_set_param command "$PROG"
