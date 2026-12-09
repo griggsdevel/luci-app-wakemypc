@@ -9,7 +9,7 @@
 # License: MIT
 #
 
-BOT_VERSION="1.0.6"
+BOT_VERSION="1.0.7"
 
 STATE_DIR="/tmp"
 OFFSET_FILE="$STATE_DIR/wakemypc.offset"
@@ -179,19 +179,19 @@ send() {
 		else
 			_args=$(jq -cn --arg c "$_chat" --arg t "$_text" '{chat_id:$c,text:$t}')
 		fi
-		curl -s --max-time 30 -X POST "$API" \
+		curl -sL --max-time 30 -X POST "$API" \
 			--data-urlencode "bot_token=$TOKEN" \
 			--data-urlencode "method=sendMessage" \
 			--data-urlencode "args=$_args" \
 			>/dev/null 2>&1
 	elif [ -n "$_kb" ]; then
-		curl -s --max-time 30 -X POST "$API/sendMessage" \
+		curl -sL --max-time 30 -X POST "$API/sendMessage" \
 			--data-urlencode "chat_id=$_chat" \
 			--data-urlencode "text=$_text" \
 			--data-urlencode "reply_markup=$_kb" \
 			>/dev/null 2>&1
 	else
-		curl -s --max-time 30 -X POST "$API/sendMessage" \
+		curl -sL --max-time 30 -X POST "$API/sendMessage" \
 			--data-urlencode "chat_id=$_chat" \
 			--data-urlencode "text=$_text" \
 			>/dev/null 2>&1
@@ -509,9 +509,9 @@ get_updates() {
 
 	# shellcheck disable=SC2086
 	if [ "$API_MODE" = "google" ]; then
-		curl -s --max-time 20 "${API}?bot_token=${TOKEN}&method=getUpdates&offset=${_offset}&timeout=10"
+		curl -sL --max-time 20 "${API}?bot_token=${TOKEN}&method=getUpdates&offset=${_offset}&timeout=10"
 	else
-		curl -s --max-time 20 "${API}/getUpdates?offset=${_offset}&timeout=10"
+		curl -sL --max-time 20 "${API}/getUpdates?offset=${_offset}&timeout=10"
 	fi
 }
 
