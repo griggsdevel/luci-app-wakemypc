@@ -155,9 +155,21 @@ local function bot_version()
 	return txt:match('BOT_VERSION="([^"]+)"') or "?"
 end
 
+local function latest_version()
+	local txt = sh("wget -qO- --timeout=8 " .. shellq(RAW_BASE .. "/files/usr/bin/wakemypc"))
+	if not txt or txt == "" then
+		txt = sh("curl -fsSL --max-time 8 " .. shellq(RAW_BASE .. "/files/usr/bin/wakemypc"))
+	end
+	local v = txt and txt:match('BOT_VERSION="([^"]+)"')
+	return v or ""
+end
+
 local function status_json(output)
 	local pc = pc_online()
 	local state
+	local cur    = bot_version()
+	local latest = latest_version()
+	local upd    = (latest ~= "" and latest ~= cur) and "true" or "false"
 
 	if pc == true then
 		state = "on"
@@ -169,13 +181,13 @@ local function status_json(output)
 
 	if output and output ~= "" then
 		return string.format(
-			'{"ok":true,"bot":%s,"pc":"%s","version":"%s","output":"%s"}',
-			bot_running() and "true" or "false", state, jesc(bot_version()), jesc(trim(output)))
+			'{"ok":true,"bot":%s,"pc":"%s","version":"%s","latest":"%s","update_available":%s,"output":"%s"}',
+			bot_running() and "true" or "false", state, jesc(cur), jesc(latest), upd, jesc(trim(output)))
 	end
 
 	return string.format(
-		'{"ok":true,"bot":%s,"pc":"%s","version":"%s"}',
-		bot_running() and "true" or "false", state, jesc(bot_version()))
+		'{"ok":true,"bot":%s,"pc":"%s","version":"%s","latest":"%s","update_available":%s}',
+		bot_running() and "true" or "false", state, jesc(cur), jesc(latest), upd)
 end
 
 local function wait_until(pred, seconds)
@@ -243,7 +255,7 @@ local function check_token()
 	local base = c:get(UCI_CONFIG, "bot", "api_base") or ""
 
 	if tok == "" then
-		return { ok = false, error = "Token is empty / Токен не задан" }
+		return { ok = false, error = "Token is empty / Р СћР С•Р С”Р ВµР Р… Р Р…Р Вµ Р В·Р В°Р Т‘Р В°Р Р…" }
 	end
 
 	if base == "" then
@@ -256,7 +268,7 @@ local function check_token()
 	local res = sh("curl -s --max-time 20 " .. shellq(url))
 
 	if res == "" then
-		return { ok = false, error = "No response from API / API не отвечает" }
+		return { ok = false, error = "No response from API / API Р Р…Р Вµ Р С•РЎвЂљР Р†Р ВµРЎвЂЎР В°Р ВµРЎвЂљ" }
 	end
 
 	local username = res:match('"username"%s*:%s*"([^"]+)"')
@@ -319,7 +331,7 @@ local function do_remove()
 	sh("rm -rf /usr/lib/lua/luci/view/wakemypc")
 	sh("rm -f /etc/config/wakemypc /tmp/wakemypc.*")
 	sh("rm -f /tmp/luci-indexcache* ; rm -rf /tmp/luci-modulecache")
-	out[#out + 1] = "[WakeMyPc] removed / удалено"
+	out[#out + 1] = "[WakeMyPc] removed / РЎС“Р Т‘Р В°Р В»Р ВµР Р…Р С•"
 	return table.concat(out, "\n")
 end
 
@@ -382,13 +394,13 @@ function action_control()
 
 	elseif action == "remove" then
 		if http.formvalue("confirm") ~= "DELETE" then
-			body = '{"ok":false,"error":"confirmation required / нужно подтверждение"}'
+			body = '{"ok":false,"error":"confirmation required / Р Р…РЎС“Р В¶Р Р…Р С• Р С—Р С•Р Т‘РЎвЂљР Р†Р ВµРЎР‚Р В¶Р Т‘Р ВµР Р…Р С‘Р Вµ"}'
 		else
 			body = string.format('{"ok":true,"output":"%s"}', jesc(do_remove()))
 		end
 
 	else
-		body = '{"ok":false,"error":"unknown action / неизвестное действие"}'
+		body = '{"ok":false,"error":"unknown action / Р Р…Р ВµР С‘Р В·Р Р†Р ВµРЎРѓРЎвЂљР Р…Р С•Р Вµ Р Т‘Р ВµР в„–РЎРѓРЎвЂљР Р†Р С‘Р Вµ"}'
 	end
 
 	http.prepare_content("application/json")
