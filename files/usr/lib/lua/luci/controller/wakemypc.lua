@@ -255,7 +255,7 @@ local function check_token()
 	local base = c:get(UCI_CONFIG, "bot", "api_base") or ""
 
 	if tok == "" then
-		return { ok = false, error = "Token is empty / Р СћР С•Р С”Р ВµР Р… Р Р…Р Вµ Р В·Р В°Р Т‘Р В°Р Р…" }
+		return { ok = false, error = "Token is empty / Токен не задан" }
 	end
 
 	if base == "" then
@@ -268,7 +268,7 @@ local function check_token()
 	local res = sh("curl -s --max-time 20 " .. shellq(url))
 
 	if res == "" then
-		return { ok = false, error = "No response from API / API Р Р…Р Вµ Р С•РЎвЂљР Р†Р ВµРЎвЂЎР В°Р ВµРЎвЂљ" }
+		return { ok = false, error = "No response from API / API не отвечает" }
 	end
 
 	local username = res:match('"username"%s*:%s*"([^"]+)"')
@@ -331,7 +331,7 @@ local function do_remove()
 	sh("rm -rf /usr/lib/lua/luci/view/wakemypc")
 	sh("rm -f /etc/config/wakemypc /tmp/wakemypc.*")
 	sh("rm -f /tmp/luci-indexcache* ; rm -rf /tmp/luci-modulecache")
-	out[#out + 1] = "[WakeMyPc] removed / РЎС“Р Т‘Р В°Р В»Р ВµР Р…Р С•"
+	out[#out + 1] = "[WakeMyPc] removed / удалено"
 	return table.concat(out, "\n")
 end
 
@@ -394,13 +394,13 @@ function action_control()
 
 	elseif action == "remove" then
 		if http.formvalue("confirm") ~= "DELETE" then
-			body = '{"ok":false,"error":"confirmation required / Р Р…РЎС“Р В¶Р Р…Р С• Р С—Р С•Р Т‘РЎвЂљР Р†Р ВµРЎР‚Р В¶Р Т‘Р ВµР Р…Р С‘Р Вµ"}'
+			body = '{"ok":false,"error":"confirmation required / нужно подтверждение"}'
 		else
 			body = string.format('{"ok":true,"output":"%s"}', jesc(do_remove()))
 		end
 
 	else
-		body = '{"ok":false,"error":"unknown action / Р Р…Р ВµР С‘Р В·Р Р†Р ВµРЎРѓРЎвЂљР Р…Р С•Р Вµ Р Т‘Р ВµР в„–РЎРѓРЎвЂљР Р†Р С‘Р Вµ"}'
+		body = '{"ok":false,"error":"unknown action / неизвестное действие"}'
 	end
 
 	http.prepare_content("application/json")
