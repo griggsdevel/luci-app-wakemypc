@@ -270,7 +270,7 @@ local function check_token()
 	else
 		url = base .. "/bot" .. tok .. "/getMe"
 	end
-	local res = sh("curl -s --max-time 20 " .. shellq(url))
+	local res = sh("curl -sL --max-time 20 " .. shellq(url))
 
 	if res == "" then
 		return { ok = false, error = "No response from API / API не отвечает" }
