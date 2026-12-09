@@ -9,7 +9,7 @@
 # License: MIT
 #
 
-BOT_VERSION="1.0.8"
+BOT_VERSION="1.0.9"
 
 STATE_DIR="/tmp"
 OFFSET_FILE="$STATE_DIR/wakemypc.offset"
@@ -176,14 +176,20 @@ send() {
 	if [ "$API_MODE" = "google" ]; then
 		if [ -n "$_kb" ]; then
 			_args=$(jq -cn --arg c "$_chat" --arg t "$_text" --arg k "$_kb" '{chat_id:$c,text:$t,reply_markup:($k|fromjson)}')
+			# Reply markup via GET hits the long-URL redirect problem; POST works.
+			curl -sL --max-time 20 -X POST "$API" \
+				--data-urlencode "bot_token=$TOKEN" \
+				--data-urlencode "method=sendMessage" \
+				--data-urlencode "args=$_args" \
+				>/dev/null 2>&1
 		else
 			_args=$(jq -cn --arg c "$_chat" --arg t "$_text" '{chat_id:$c,text:$t}')
+			curl -sL --max-time 20 -G "$API" \
+				--data-urlencode "bot_token=$TOKEN" \
+				--data-urlencode "method=sendMessage" \
+				--data-urlencode "args=$_args" \
+				>/dev/null 2>&1
 		fi
-		curl -sL --max-time 30 -G "$API" \
-			--data-urlencode "bot_token=$TOKEN" \
-			--data-urlencode "method=sendMessage" \
-			--data-urlencode "args=$_args" \
-			>/dev/null 2>&1
 	elif [ -n "$_kb" ]; then
 		curl -sL --max-time 30 -X POST "$API/sendMessage" \
 			--data-urlencode "chat_id=$_chat" \
