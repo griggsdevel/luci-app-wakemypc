@@ -8,22 +8,22 @@ Copyright (c) 2026 WakeMyPc contributors - MIT
 	<div class="wmp-tiles">
 		<div class="wmp-tile">
 			<div class="wmp-tile-label"><span class="wmp-lbl-bot">Bot</span></div>
-			<div class="wmp-tile-value" id="wmp-bot-state">…</div>
+			<div class="wmp-tile-value" id="wmp-bot-state">РІР‚В¦</div>
 			<div class="wmp-tile-sub" id="wmp-bot-extra"></div>
 		</div>
 		<div class="wmp-tile">
 			<div class="wmp-tile-label"><span class="wmp-lbl-pc">PC</span></div>
-			<div class="wmp-tile-value" id="wmp-pc-state">…</div>
+			<div class="wmp-tile-value" id="wmp-pc-state">РІР‚В¦</div>
 			<div class="wmp-tile-sub" id="wmp-pc-extra"></div>
 		</div>
 	</div>
 
 	<div class="wmp-actions">
-		<button type="button" class="cbi-button cbi-button-apply" onclick="wmpAction('start')">▶️ <span class="wmp-lbl-start">Start</span></button>
-		<button type="button" class="cbi-button cbi-button-reset" onclick="wmpAction('stop')">⏸ <span class="wmp-lbl-stop">Stop</span></button>
-		<button type="button" class="cbi-button cbi-button-action" onclick="wmpAction('restart')">🔄 <span class="wmp-lbl-restart">Restart</span></button>
-		<button type="button" class="cbi-button" onclick="wmpLogs()">📄 <span class="wmp-lbl-logs">Show logs</span></button>
-		<button type="button" class="cbi-button" onclick="wmpUpdate()">⬆️ <span class="wmp-lbl-update">Обновить</span></button>
+		<button type="button" class="cbi-button cbi-button-apply" onclick="wmpAction('start')">РІвЂ“В¶РїС‘РЏ <span class="wmp-lbl-start">Start</span></button>
+		<button type="button" class="cbi-button cbi-button-reset" onclick="wmpAction('stop')">РІРЏС‘ <span class="wmp-lbl-stop">Stop</span></button>
+		<button type="button" class="cbi-button cbi-button-action" onclick="wmpAction('restart')">СЂСџвЂќвЂћ <span class="wmp-lbl-restart">Restart</span></button>
+		<button type="button" class="cbi-button" onclick="wmpLogs()">СЂСџвЂњвЂћ <span class="wmp-lbl-logs">Show logs</span></button>
+		<button type="button" class="cbi-button" id="wmp-update-btn" style="display:none" onclick="wmpUpdate()">РІВ¬вЂ РїС‘РЏ <span class="wmp-lbl-update">Р С›Р В±Р Р…Р С•Р Р†Р С‘РЎвЂљРЎРЉ</span></button>
 	</div>
 
 	<div style="margin-top:10px">
@@ -35,10 +35,10 @@ Copyright (c) 2026 WakeMyPc contributors - MIT
 <div id="wmp-modal" style="display:none;position:fixed;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,0.55);z-index:9999">
 	<div style="background:#fff;color:#222;max-width:820px;margin:6% auto;padding:16px;border-radius:6px;box-shadow:0 4px 20px rgba(0,0,0,0.4)">
 		<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-			<strong>wakemypc — logread (tail 50)</strong>
-			<button type="button" class="cbi-button" onclick="wmpCloseLogs()">✕</button>
+			<strong>wakemypc РІР‚вЂќ logread (tail 50)</strong>
+			<button type="button" class="cbi-button" onclick="wmpCloseLogs()">РІСљвЂў</button>
 		</div>
-		<pre id="wmp-logs" style="max-height:60vh;overflow:auto;background:#111;color:#9f9;padding:10px;border-radius:4px;font-size:12px;white-space:pre-wrap">…</pre>
+		<pre id="wmp-logs" style="max-height:60vh;overflow:auto;background:#111;color:#9f9;padding:10px;border-radius:4px;font-size:12px;white-space:pre-wrap">РІР‚В¦</pre>
 	</div>
 </div>
 
@@ -56,27 +56,27 @@ var WMP_LANG = '__LANG__';
 
 var WMP_T = {
 	ru: {
-		on: '🟢 работает', off: '🔴 остановлен',
-		pc_on: '🟢 онлайн', pc_off: '🔴 офлайн', pc_unknown: '🟡 неизвестно',
-		bot_label: 'Бот', pc_label: 'ПК',
-		start: 'Запустить', stop: 'Остановить', restart: 'Перезапустить', logs: 'Показать логи',
-		done: 'Готово', error: 'Ошибка', none: 'устройства не найдены',
-		use: 'Выбрать', mac: 'MAC', ip: 'IP', state: 'Состояние',
-		wait: 'Подождите…', del_ok: 'Удалено. Обнови страницу.',
-		del_bad: 'Введи DELETE для подтверждения',
-		del_confirm: 'Полностью удалить WakeMyPc с роутера?',
-		update: 'Обновить',
-		upd_confirm: 'Обновить WakeMyPc с GitHub? Бот будет перезапущен.',
-		applied: 'Подставлено, проверь поля выше и нажми «Сохранить»:'
+		on: 'СЂСџСџСћ РЎР‚Р В°Р В±Р С•РЎвЂљР В°Р ВµРЎвЂљ', off: 'СЂСџвЂќТ‘ Р С•РЎРѓРЎвЂљР В°Р Р…Р С•Р Р†Р В»Р ВµР Р…',
+		pc_on: 'СЂСџСџСћ Р С•Р Р…Р В»Р В°Р в„–Р Р…', pc_off: 'СЂСџвЂќТ‘ Р С•РЎвЂћР В»Р В°Р в„–Р Р…', pc_unknown: 'СЂСџСџРЋ Р Р…Р ВµР С‘Р В·Р Р†Р ВµРЎРѓРЎвЂљР Р…Р С•',
+		bot_label: 'Р вЂР С•РЎвЂљ', pc_label: 'Р СџР С™',
+		start: 'Р вЂ”Р В°Р С—РЎС“РЎРѓРЎвЂљР С‘РЎвЂљРЎРЉ', stop: 'Р С›РЎРѓРЎвЂљР В°Р Р…Р С•Р Р†Р С‘РЎвЂљРЎРЉ', restart: 'Р СџР ВµРЎР‚Р ВµР В·Р В°Р С—РЎС“РЎРѓРЎвЂљР С‘РЎвЂљРЎРЉ', logs: 'Р СџР С•Р С”Р В°Р В·Р В°РЎвЂљРЎРЉ Р В»Р С•Р С–Р С‘',
+		done: 'Р вЂњР С•РЎвЂљР С•Р Р†Р С•', error: 'Р С›РЎв‚¬Р С‘Р В±Р С”Р В°', none: 'РЎС“РЎРѓРЎвЂљРЎР‚Р С•Р в„–РЎРѓРЎвЂљР Р†Р В° Р Р…Р Вµ Р Р…Р В°Р в„–Р Т‘Р ВµР Р…РЎвЂ№',
+		use: 'Р вЂ™РЎвЂ№Р В±РЎР‚Р В°РЎвЂљРЎРЉ', mac: 'MAC', ip: 'IP', state: 'Р РЋР С•РЎРѓРЎвЂљР С•РЎРЏР Р…Р С‘Р Вµ',
+		wait: 'Р СџР С•Р Т‘Р С•Р В¶Р Т‘Р С‘РЎвЂљР ВµРІР‚В¦', del_ok: 'Р Р€Р Т‘Р В°Р В»Р ВµР Р…Р С•. Р С›Р В±Р Р…Р С•Р Р†Р С‘ РЎРѓРЎвЂљРЎР‚Р В°Р Р…Р С‘РЎвЂ РЎС“.',
+		del_bad: 'Р вЂ™Р Р†Р ВµР Т‘Р С‘ DELETE Р Т‘Р В»РЎРЏ Р С—Р С•Р Т‘РЎвЂљР Р†Р ВµРЎР‚Р В¶Р Т‘Р ВµР Р…Р С‘РЎРЏ',
+		del_confirm: 'Р СџР С•Р В»Р Р…Р С•РЎРѓРЎвЂљРЎРЉРЎР‹ РЎС“Р Т‘Р В°Р В»Р С‘РЎвЂљРЎРЉ WakeMyPc РЎРѓ РЎР‚Р С•РЎС“РЎвЂљР ВµРЎР‚Р В°?',
+		update: 'Р С›Р В±Р Р…Р С•Р Р†Р С‘РЎвЂљРЎРЉ',
+		upd_confirm: 'Р С›Р В±Р Р…Р С•Р Р†Р С‘РЎвЂљРЎРЉ WakeMyPc РЎРѓ GitHub? Р вЂР С•РЎвЂљ Р В±РЎС“Р Т‘Р ВµРЎвЂљ Р С—Р ВµРЎР‚Р ВµР В·Р В°Р С—РЎС“РЎвЂ°Р ВµР Р….',
+		applied: 'Р СџР С•Р Т‘РЎРѓРЎвЂљР В°Р Р†Р В»Р ВµР Р…Р С•, Р С—РЎР‚Р С•Р Р†Р ВµРЎР‚РЎРЉ Р С—Р С•Р В»РЎРЏ Р Р†РЎвЂ№РЎв‚¬Р Вµ Р С‘ Р Р…Р В°Р В¶Р СР С‘ Р’В«Р РЋР С•РЎвЂ¦РЎР‚Р В°Р Р…Р С‘РЎвЂљРЎРЉР’В»:'
 	},
 	en: {
-		on: '🟢 running', off: '🔴 stopped',
-		pc_on: '🟢 online', pc_off: '🔴 offline', pc_unknown: '🟡 unknown',
+		on: 'СЂСџСџСћ running', off: 'СЂСџвЂќТ‘ stopped',
+		pc_on: 'СЂСџСџСћ online', pc_off: 'СЂСџвЂќТ‘ offline', pc_unknown: 'СЂСџСџРЋ unknown',
 		bot_label: 'Bot', pc_label: 'PC',
 		start: 'Start', stop: 'Stop', restart: 'Restart', logs: 'Show logs',
 		done: 'Done', error: 'Error', none: 'no devices found',
 		use: 'Use', mac: 'MAC', ip: 'IP', state: 'State',
-		wait: 'Please wait…', del_ok: 'Removed. Reload the page.',
+		wait: 'Please waitРІР‚В¦', del_ok: 'Removed. Reload the page.',
 		del_bad: 'Type DELETE to confirm',
 		del_confirm: 'Remove WakeMyPc from this router completely?',
 		update: 'Update',
@@ -135,7 +135,15 @@ function wmpRenderStatus(d) {
 	if (d.pc === 'on') wmpSetText('wmp-pc-state', wmpT('pc_on'));
 	else if (d.pc === 'off') wmpSetText('wmp-pc-state', wmpT('pc_off'));
 	else wmpSetText('wmp-pc-state', wmpT('pc_unknown'));
-	wmpSetText('wmp-version', d.version ? ('v' + d.version) : '');
+
+	var v = d.version ? ('v' + d.version) : '';
+	if (d.update_available && d.latest) {
+		v = 'v' + d.version + ' в†’ v' + d.latest;
+	}
+	wmpSetText('wmp-version', v);
+
+	var btn = document.getElementById('wmp-update-btn');
+	if (btn) btn.style.display = d.update_available ? '' : 'none';
 }
 
 function wmpUpdate() {
@@ -145,7 +153,7 @@ function wmpUpdate() {
 
 	wmpSetText('wmp-action-result', wmpT('wait'));
 	wmpPost('update', {}, function(d) {
-		var txt = (d.output || d.error || '').replace(/\s*\n+\s*/g, ' · ');
+		var txt = (d.output || d.error || '').replace(/\s*\n+\s*/g, ' Р’В· ');
 		wmpSetText('wmp-action-result', (d.ok ? '' : wmpT('error') + ': ') + txt);
 		if (d.ok) {
 			wmpRenderStatus(d);
@@ -196,8 +204,8 @@ function wmpCloseLogs() {
 function wmpCheckToken() {
 	wmpSetText('wmp-token-result', wmpT('wait'));
 	wmpPost('checktoken', {}, function(d) {
-		if (d.ok) wmpSetText('wmp-token-result', '✅ ' + d.username);
-		else wmpSetText('wmp-token-result', '❌ ' + (d.error || ''));
+		if (d.ok) wmpSetText('wmp-token-result', 'РІСљвЂ¦ ' + d.username);
+		else wmpSetText('wmp-token-result', 'РІСњРЉ ' + (d.error || ''));
 	});
 }
 
