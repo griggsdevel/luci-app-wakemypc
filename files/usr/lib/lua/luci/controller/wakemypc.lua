@@ -264,7 +264,12 @@ local function check_token()
 
 	base = base:gsub("/+$", "")
 
-	local url = base .. "/bot" .. tok .. "/getMe"
+	local url
+	if base:find("script.google.com", 1, true) then
+		url = base .. "?bot_token=" .. tok .. "&method=getMe"
+	else
+		url = base .. "/bot" .. tok .. "/getMe"
+	end
 	local res = sh("curl -s --max-time 20 " .. shellq(url))
 
 	if res == "" then
