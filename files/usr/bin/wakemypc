@@ -9,7 +9,7 @@
 # License: MIT
 #
 
-BOT_VERSION="1.0.5"
+BOT_VERSION="1.0.6"
 
 STATE_DIR="/tmp"
 OFFSET_FILE="$STATE_DIR/wakemypc.offset"
@@ -58,7 +58,16 @@ if [ -z "$ALLOWED_ID" ]; then
 	exit 1
 fi
 
-API="${API_BASE}/bot${TOKEN}"
+case "$API_BASE" in
+	*script.google.com*)
+		API_MODE="google"
+		API="$API_BASE"
+		;;
+	*)
+		API_MODE="path"
+		API="${API_BASE}/bot${TOKEN}"
+		;;
+esac
 
 SSH_OPTS="-o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 -o ServerAliveInterval=5 -o ServerAliveCountMax=1"
 
@@ -164,7 +173,18 @@ send() {
 	_text="$2"
 	_kb="$3"
 
-	if [ -n "$_kb" ]; then
+	if [ "$API_MODE" = "google" ]; then
+		if [ -n "$_kb" ]; then
+			_args=$(jq -cn --arg c "$_chat" --arg t "$_text" --arg k "$_kb" '{chat_id:$c,text:$t,reply_markup:($k|fromjson)}')
+		else
+			_args=$(jq -cn --arg c "$_chat" --arg t "$_text" '{chat_id:$c,text:$t}')
+		fi
+		curl -s --max-time 30 -X POST "$API" \
+			--data-urlencode "bot_token=$TOKEN" \
+			--data-urlencode "method=sendMessage" \
+			--data-urlencode "args=$_args" \
+			>/dev/null 2>&1
+	elif [ -n "$_kb" ]; then
 		curl -s --max-time 30 -X POST "$API/sendMessage" \
 			--data-urlencode "chat_id=$_chat" \
 			--data-urlencode "text=$_text" \
@@ -488,7 +508,11 @@ get_updates() {
 	_offset="$1"
 
 	# shellcheck disable=SC2086
-	curl -s --max-time 20 "${API}/getUpdates?offset=${_offset}&timeout=10"
+	if [ "$API_MODE" = "google" ]; then
+		curl -s --max-time 20 "${API}?bot_token=${TOKEN}&method=getUpdates&offset=${_offset}&timeout=10"
+	else
+		curl -s --max-time 20 "${API}/getUpdates?offset=${_offset}&timeout=10"
+	fi
 }
 
 # ---------------------------------------------------------------------------
