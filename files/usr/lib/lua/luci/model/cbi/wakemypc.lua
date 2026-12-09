@@ -44,55 +44,55 @@ end
 local IS_RU = LANG:sub(1, 2) == "ru"
 
 local RU = {
-	["Telegram bot that powers a home PC on via Wake-on-LAN and shuts it down or reboots it over SSH."] = "Telegram-бот: включает домашний ПК через Wake-on-LAN и выключает/перезагружает его по SSH.",
-	["Bot settings"] = "Настройки бота",
-	["Language"] = "Язык",
-	["Auto (LuCI)"] = "Авто (как в LuCI)",
-	["Interface and bot messages. 'Auto' follows the LuCI language."] = "Язык интерфейса и сообщений бота. «Авто» — как в LuCI.",
-	["Bot Token"] = "Токен бота",
-	["Token from @BotFather. Stored only in /etc/config/wakemypc."] = "Токен из @BotFather. Хранится только в /etc/config/wakemypc.",
-	["Allowed Telegram ID"] = "Разрешённый Telegram ID",
-	["Only this user may control the bot. Send /start to @userinfobot to get your numeric ID."] = "Только этот пользователь может управлять ботом. Узнать числовой ID: /start у @userinfobot.",
-	["Notify when the PC comes online"] = "Уведомлять о включении ПК",
-	["Send an automatic 'PC is up' message after the PC was offline. Off by default: the bot only answers your commands."] = "Автоматически сообщать, что ПК включился, после периода недоступности. По умолчанию выключено: бот отвечает только на команды.",
-	["API Base URL"] = "Базовый URL API",
-	["Default is https://api.telegram.org. You may put a Cloudflare Worker or any reverse proxy in front of Telegram."] = "По умолчанию https://api.telegram.org. Можно указать Cloudflare Worker или другой прокси перед Telegram.",
-	["Check token"] = "Проверить токен",
-	["PC settings"] = "Настройки ПК",
-	["PC name"] = "Имя ПК",
-	["Display name used in bot messages."] = "Отображаемое имя в сообщениях бота.",
-	["MAC address"] = "MAC-адрес",
-	["MAC address of the PC network card. Required for Wake-on-LAN."] = "MAC-адрес сетевой карты ПК. Нужен для Wake-on-LAN.",
-	["IP address"] = "IP-адрес",
-	["Static IP (or DHCP reservation) of the PC in your LAN."] = "Статический IP (или резервирование DHCP) ПК в локальной сети.",
-	["LAN interface"] = "LAN-интерфейс",
-	["Interface used to send the magic packet (etherwake -i)."] = "Интерфейс для отправки magic-пакета (etherwake -i).",
-	["SSH user"] = "SSH-пользователь",
-	["Account name used for SSH login on the PC (for example: user)."] = "Имя учётной записи для входа по SSH на ПК (например: user).",
-	["SSH key path"] = "Путь к SSH-ключу",
-	["Private key on the router used to log into the PC without a password."] = "Приватный ключ на роутере для входа на ПК без пароля.",
-	["Find PC"] = "Найти ПК",
-	["Scans the ARP table (ip neigh) and fills MAC/IP from the selected device."] = "Сканирует ARP-таблицу (ip neigh) и подставляет MAC/IP выбранного устройства.",
-	["Control"] = "Управление",
-	["Buttons talk to the same LuCI session and return JSON."] = "Кнопки работают через текущую сессию LuCI и возвращают JSON.",
-	["Danger zone"] = "Удаление",
-	["Type DELETE and press the button to remove WakeMyPc from this router completely."] = "Введи DELETE и нажми кнопку, чтобы полностью удалить WakeMyPc с роутера.",
-	["Delete completely"] = "Удалить полностью",
-	["Confirmation word"] = "Слово подтверждения",
-	["not found"] = "не найден",
-	["Telegram proxy (Cloudflare Worker)"] = "Прокси для Telegram (Cloudflare Worker)",
+	["Telegram bot that powers a home PC on via Wake-on-LAN and shuts it down or reboots it over SSH."] = "Telegram-Р В±Р С•РЎвЂљ: Р Р†Р С”Р В»РЎР‹РЎвЂЎР В°Р ВµРЎвЂљ Р Т‘Р С•Р СР В°РЎв‚¬Р Р…Р С‘Р в„– Р СџР С™ РЎвЂЎР ВµРЎР‚Р ВµР В· Wake-on-LAN Р С‘ Р Р†РЎвЂ№Р С”Р В»РЎР‹РЎвЂЎР В°Р ВµРЎвЂљ/Р С—Р ВµРЎР‚Р ВµР В·Р В°Р С–РЎР‚РЎС“Р В¶Р В°Р ВµРЎвЂљ Р ВµР С–Р С• Р С—Р С• SSH.",
+	["Bot settings"] = "Р СњР В°РЎРѓРЎвЂљРЎР‚Р С•Р в„–Р С”Р С‘ Р В±Р С•РЎвЂљР В°",
+	["Language"] = "Р Р‡Р В·РЎвЂ№Р С”",
+	["Auto (LuCI)"] = "Р С’Р Р†РЎвЂљР С• (Р С”Р В°Р С” Р Р† LuCI)",
+	["Interface and bot messages. 'Auto' follows the LuCI language."] = "Р Р‡Р В·РЎвЂ№Р С” Р С‘Р Р…РЎвЂљР ВµРЎР‚РЎвЂћР ВµР в„–РЎРѓР В° Р С‘ РЎРѓР С•Р С•Р В±РЎвЂ°Р ВµР Р…Р С‘Р в„– Р В±Р С•РЎвЂљР В°. Р’В«Р С’Р Р†РЎвЂљР С•Р’В» РІР‚вЂќ Р С”Р В°Р С” Р Р† LuCI.",
+	["Bot Token"] = "Р СћР С•Р С”Р ВµР Р… Р В±Р С•РЎвЂљР В°",
+	["Token from @BotFather. Stored only in /etc/config/wakemypc."] = "Р СћР С•Р С”Р ВµР Р… Р С‘Р В· @BotFather. Р ТђРЎР‚Р В°Р Р…Р С‘РЎвЂљРЎРѓРЎРЏ РЎвЂљР С•Р В»РЎРЉР С”Р С• Р Р† /etc/config/wakemypc.",
+	["Allowed Telegram ID"] = "Р В Р В°Р В·РЎР‚Р ВµРЎв‚¬РЎвЂР Р…Р Р…РЎвЂ№Р в„– Telegram ID",
+	["Only this user may control the bot. Send /start to @userinfobot to get your numeric ID."] = "Р СћР С•Р В»РЎРЉР С”Р С• РЎРЊРЎвЂљР С•РЎвЂљ Р С—Р С•Р В»РЎРЉР В·Р С•Р Р†Р В°РЎвЂљР ВµР В»РЎРЉ Р СР С•Р В¶Р ВµРЎвЂљ РЎС“Р С—РЎР‚Р В°Р Р†Р В»РЎРЏРЎвЂљРЎРЉ Р В±Р С•РЎвЂљР С•Р С. Р Р€Р В·Р Р…Р В°РЎвЂљРЎРЉ РЎвЂЎР С‘РЎРѓР В»Р С•Р Р†Р С•Р в„– ID: /start РЎС“ @userinfobot.",
+	["Notify when the PC comes online"] = "Р Р€Р Р†Р ВµР Т‘Р С•Р СР В»РЎРЏРЎвЂљРЎРЉ Р С• Р Р†Р С”Р В»РЎР‹РЎвЂЎР ВµР Р…Р С‘Р С‘ Р СџР С™",
+	["Send an automatic 'PC is up' message after the PC was offline. Off by default: the bot only answers your commands."] = "Р С’Р Р†РЎвЂљР С•Р СР В°РЎвЂљР С‘РЎвЂЎР ВµРЎРѓР С”Р С‘ РЎРѓР С•Р С•Р В±РЎвЂ°Р В°РЎвЂљРЎРЉ, РЎвЂЎРЎвЂљР С• Р СџР С™ Р Р†Р С”Р В»РЎР‹РЎвЂЎР С‘Р В»РЎРѓРЎРЏ, Р С—Р С•РЎРѓР В»Р Вµ Р С—Р ВµРЎР‚Р С‘Р С•Р Т‘Р В° Р Р…Р ВµР Т‘Р С•РЎРѓРЎвЂљРЎС“Р С—Р Р…Р С•РЎРѓРЎвЂљР С‘. Р СџР С• РЎС“Р СР С•Р В»РЎвЂЎР В°Р Р…Р С‘РЎР‹ Р Р†РЎвЂ№Р С”Р В»РЎР‹РЎвЂЎР ВµР Р…Р С•: Р В±Р С•РЎвЂљ Р С•РЎвЂљР Р†Р ВµРЎвЂЎР В°Р ВµРЎвЂљ РЎвЂљР С•Р В»РЎРЉР С”Р С• Р Р…Р В° Р С”Р С•Р СР В°Р Р…Р Т‘РЎвЂ№.",
+	["API Base URL"] = "Р вЂР В°Р В·Р С•Р Р†РЎвЂ№Р в„– URL API",
+	["Default is https://api.telegram.org. You may put a Cloudflare Worker or any reverse proxy in front of Telegram."] = "Р СџР С• РЎС“Р СР С•Р В»РЎвЂЎР В°Р Р…Р С‘РЎР‹ https://api.telegram.org. Р СљР С•Р В¶Р Р…Р С• РЎС“Р С”Р В°Р В·Р В°РЎвЂљРЎРЉ Cloudflare Worker Р С‘Р В»Р С‘ Р Т‘РЎР‚РЎС“Р С–Р С•Р в„– Р С—РЎР‚Р С•Р С”РЎРѓР С‘ Р С—Р ВµРЎР‚Р ВµР Т‘ Telegram.",
+	["Check token"] = "Р СџРЎР‚Р С•Р Р†Р ВµРЎР‚Р С‘РЎвЂљРЎРЉ РЎвЂљР С•Р С”Р ВµР Р…",
+	["PC settings"] = "Р СњР В°РЎРѓРЎвЂљРЎР‚Р С•Р в„–Р С”Р С‘ Р СџР С™",
+	["PC name"] = "Р ВР СРЎРЏ Р СџР С™",
+	["Display name used in bot messages."] = "Р С›РЎвЂљР С•Р В±РЎР‚Р В°Р В¶Р В°Р ВµР СР С•Р Вµ Р С‘Р СРЎРЏ Р Р† РЎРѓР С•Р С•Р В±РЎвЂ°Р ВµР Р…Р С‘РЎРЏРЎвЂ¦ Р В±Р С•РЎвЂљР В°.",
+	["MAC address"] = "MAC-Р В°Р Т‘РЎР‚Р ВµРЎРѓ",
+	["MAC address of the PC network card. Required for Wake-on-LAN."] = "MAC-Р В°Р Т‘РЎР‚Р ВµРЎРѓ РЎРѓР ВµРЎвЂљР ВµР Р†Р С•Р в„– Р С”Р В°РЎР‚РЎвЂљРЎвЂ№ Р СџР С™. Р СњРЎС“Р В¶Р ВµР Р… Р Т‘Р В»РЎРЏ Wake-on-LAN.",
+	["IP address"] = "IP-Р В°Р Т‘РЎР‚Р ВµРЎРѓ",
+	["Static IP (or DHCP reservation) of the PC in your LAN."] = "Р РЋРЎвЂљР В°РЎвЂљР С‘РЎвЂЎР ВµРЎРѓР С”Р С‘Р в„– IP (Р С‘Р В»Р С‘ РЎР‚Р ВµР В·Р ВµРЎР‚Р Р†Р С‘РЎР‚Р С•Р Р†Р В°Р Р…Р С‘Р Вµ DHCP) Р СџР С™ Р Р† Р В»Р С•Р С”Р В°Р В»РЎРЉР Р…Р С•Р в„– РЎРѓР ВµРЎвЂљР С‘.",
+	["LAN interface"] = "LAN-Р С‘Р Р…РЎвЂљР ВµРЎР‚РЎвЂћР ВµР в„–РЎРѓ",
+	["Interface used to send the magic packet (etherwake -i)."] = "Р ВР Р…РЎвЂљР ВµРЎР‚РЎвЂћР ВµР в„–РЎРѓ Р Т‘Р В»РЎРЏ Р С•РЎвЂљР С—РЎР‚Р В°Р Р†Р С”Р С‘ magic-Р С—Р В°Р С”Р ВµРЎвЂљР В° (etherwake -i).",
+	["SSH user"] = "SSH-Р С—Р С•Р В»РЎРЉР В·Р С•Р Р†Р В°РЎвЂљР ВµР В»РЎРЉ",
+	["Account name used for SSH login on the PC (for example: user)."] = "Р ВР СРЎРЏ РЎС“РЎвЂЎРЎвЂРЎвЂљР Р…Р С•Р в„– Р В·Р В°Р С—Р С‘РЎРѓР С‘ Р Т‘Р В»РЎРЏ Р Р†РЎвЂ¦Р С•Р Т‘Р В° Р С—Р С• SSH Р Р…Р В° Р СџР С™ (Р Р…Р В°Р С—РЎР‚Р С‘Р СР ВµРЎР‚: user).",
+	["SSH key path"] = "Р СџРЎС“РЎвЂљРЎРЉ Р С” SSH-Р С”Р В»РЎР‹РЎвЂЎРЎС“",
+	["Private key on the router used to log into the PC without a password."] = "Р СџРЎР‚Р С‘Р Р†Р В°РЎвЂљР Р…РЎвЂ№Р в„– Р С”Р В»РЎР‹РЎвЂЎ Р Р…Р В° РЎР‚Р С•РЎС“РЎвЂљР ВµРЎР‚Р Вµ Р Т‘Р В»РЎРЏ Р Р†РЎвЂ¦Р С•Р Т‘Р В° Р Р…Р В° Р СџР С™ Р В±Р ВµР В· Р С—Р В°РЎР‚Р С•Р В»РЎРЏ.",
+	["Find PC"] = "Р СњР В°Р в„–РЎвЂљР С‘ Р СџР С™",
+	["Scans the ARP table (ip neigh) and fills MAC/IP from the selected device."] = "Р РЋР С”Р В°Р Р…Р С‘РЎР‚РЎС“Р ВµРЎвЂљ ARP-РЎвЂљР В°Р В±Р В»Р С‘РЎвЂ РЎС“ (ip neigh) Р С‘ Р С—Р С•Р Т‘РЎРѓРЎвЂљР В°Р Р†Р В»РЎРЏР ВµРЎвЂљ MAC/IP Р Р†РЎвЂ№Р В±РЎР‚Р В°Р Р…Р Р…Р С•Р С–Р С• РЎС“РЎРѓРЎвЂљРЎР‚Р С•Р в„–РЎРѓРЎвЂљР Р†Р В°.",
+	["Control"] = "Р Р€Р С—РЎР‚Р В°Р Р†Р В»Р ВµР Р…Р С‘Р Вµ",
+	["Buttons talk to the same LuCI session and return JSON."] = "Р С™Р Р…Р С•Р С—Р С”Р С‘ РЎР‚Р В°Р В±Р С•РЎвЂљР В°РЎР‹РЎвЂљ РЎвЂЎР ВµРЎР‚Р ВµР В· РЎвЂљР ВµР С”РЎС“РЎвЂ°РЎС“РЎР‹ РЎРѓР ВµРЎРѓРЎРѓР С‘РЎР‹ LuCI Р С‘ Р Р†Р С•Р В·Р Р†РЎР‚Р В°РЎвЂ°Р В°РЎР‹РЎвЂљ JSON.",
+	["Danger zone"] = "Р Р€Р Т‘Р В°Р В»Р ВµР Р…Р С‘Р Вµ",
+	["Type DELETE and press the button to remove WakeMyPc from this router completely."] = "Р вЂ™Р Р†Р ВµР Т‘Р С‘ DELETE Р С‘ Р Р…Р В°Р В¶Р СР С‘ Р С”Р Р…Р С•Р С—Р С”РЎС“, РЎвЂЎРЎвЂљР С•Р В±РЎвЂ№ Р С—Р С•Р В»Р Р…Р С•РЎРѓРЎвЂљРЎРЉРЎР‹ РЎС“Р Т‘Р В°Р В»Р С‘РЎвЂљРЎРЉ WakeMyPc РЎРѓ РЎР‚Р С•РЎС“РЎвЂљР ВµРЎР‚Р В°.",
+	["Delete completely"] = "Р Р€Р Т‘Р В°Р В»Р С‘РЎвЂљРЎРЉ Р С—Р С•Р В»Р Р…Р С•РЎРѓРЎвЂљРЎРЉРЎР‹",
+	["Confirmation word"] = "Р РЋР В»Р С•Р Р†Р С• Р С—Р С•Р Т‘РЎвЂљР Р†Р ВµРЎР‚Р В¶Р Т‘Р ВµР Р…Р С‘РЎРЏ",
+	["not found"] = "Р Р…Р Вµ Р Р…Р В°Р в„–Р Т‘Р ВµР Р…",
+	["Telegram proxy (Cloudflare Worker)"] = "Р СџРЎР‚Р С•Р С”РЎРѓР С‘ Р Т‘Р В»РЎРЏ Telegram (Cloudflare Worker)",
 	["Telegram Bot API may be blocked in your network. Deploy this Worker and put its address into 'API Base URL' above. A WebSocket proxy (tg-ws-proxy) will not work here - it answers 426 Upgrade Required."] =
-		"Telegram Bot API может быть недоступен из вашей сети. Разверните этот Worker и вставьте его адрес в «Базовый URL API» выше. WebSocket-прокси (tg-ws-proxy) здесь не подойдёт — он отвечает 426 Upgrade Required.",
-	["1. dash.cloudflare.com -> Workers & Pages -> Create -> Worker."] = "1. dash.cloudflare.com → Workers & Pages → Create → Worker.",
-	["2. Paste the code below and press Deploy."] = "2. Вставьте код ниже и нажмите Deploy.",
-	["3. Copy the Worker address (https://NAME.ACCOUNT.workers.dev)."] = "3. Скопируйте адрес Worker'а (https://ИМЯ.АККАУНТ.workers.dev).",
-	["4. Paste it into 'API Base URL', Save & Apply, then 'Check token'."] = "4. Вставьте его в «Базовый URL API», сохраните и нажмите «Проверить токен».",
-	["Worker code"] = "Код Worker'а",
-	["Copy"] = "Копировать",
-	["Copied"] = "Скопировано",
-	["Selected - press Ctrl+C"] = "Выделено — нажми Ctrl+C",
+		"Telegram Bot API Р СР С•Р В¶Р ВµРЎвЂљ Р В±РЎвЂ№РЎвЂљРЎРЉ Р Р…Р ВµР Т‘Р С•РЎРѓРЎвЂљРЎС“Р С—Р ВµР Р… Р С‘Р В· Р Р†Р В°РЎв‚¬Р ВµР в„– РЎРѓР ВµРЎвЂљР С‘. Р В Р В°Р В·Р Р†Р ВµРЎР‚Р Р…Р С‘РЎвЂљР Вµ РЎРЊРЎвЂљР С•РЎвЂљ Worker Р С‘ Р Р†РЎРѓРЎвЂљР В°Р Р†РЎРЉРЎвЂљР Вµ Р ВµР С–Р С• Р В°Р Т‘РЎР‚Р ВµРЎРѓ Р Р† Р’В«Р вЂР В°Р В·Р С•Р Р†РЎвЂ№Р в„– URL APIР’В» Р Р†РЎвЂ№РЎв‚¬Р Вµ. WebSocket-Р С—РЎР‚Р С•Р С”РЎРѓР С‘ (tg-ws-proxy) Р В·Р Т‘Р ВµРЎРѓРЎРЉ Р Р…Р Вµ Р С—Р С•Р Т‘Р С•Р в„–Р Т‘РЎвЂРЎвЂљ РІР‚вЂќ Р С•Р Р… Р С•РЎвЂљР Р†Р ВµРЎвЂЎР В°Р ВµРЎвЂљ 426 Upgrade Required.",
+	["1. dash.cloudflare.com -> Workers & Pages -> Create -> Worker."] = "1. dash.cloudflare.com РІвЂ вЂ™ Workers & Pages РІвЂ вЂ™ Create РІвЂ вЂ™ Worker.",
+	["2. Paste the code below and press Deploy."] = "2. Р вЂ™РЎРѓРЎвЂљР В°Р Р†РЎРЉРЎвЂљР Вµ Р С”Р С•Р Т‘ Р Р…Р С‘Р В¶Р Вµ Р С‘ Р Р…Р В°Р В¶Р СР С‘РЎвЂљР Вµ Deploy.",
+	["3. Copy the Worker address (https://NAME.ACCOUNT.workers.dev)."] = "3. Р РЋР С”Р С•Р С—Р С‘РЎР‚РЎС“Р в„–РЎвЂљР Вµ Р В°Р Т‘РЎР‚Р ВµРЎРѓ Worker'Р В° (https://Р ВР СљР Р‡.Р С’Р С™Р С™Р С’Р Р€Р СњР Сћ.workers.dev).",
+	["4. Paste it into 'API Base URL', Save & Apply, then 'Check token'."] = "4. Р вЂ™РЎРѓРЎвЂљР В°Р Р†РЎРЉРЎвЂљР Вµ Р ВµР С–Р С• Р Р† Р’В«Р вЂР В°Р В·Р С•Р Р†РЎвЂ№Р в„– URL APIР’В», РЎРѓР С•РЎвЂ¦РЎР‚Р В°Р Р…Р С‘РЎвЂљР Вµ Р С‘ Р Р…Р В°Р В¶Р СР С‘РЎвЂљР Вµ Р’В«Р СџРЎР‚Р С•Р Р†Р ВµРЎР‚Р С‘РЎвЂљРЎРЉ РЎвЂљР С•Р С”Р ВµР Р…Р’В».",
+	["Worker code"] = "Р С™Р С•Р Т‘ Worker'Р В°",
+	["Copy"] = "Р С™Р С•Р С—Р С‘РЎР‚Р С•Р Р†Р В°РЎвЂљРЎРЉ",
+	["Copied"] = "Р РЋР С”Р С•Р С—Р С‘РЎР‚Р С•Р Р†Р В°Р Р…Р С•",
+	["Selected - press Ctrl+C"] = "Р вЂ™РЎвЂ№Р Т‘Р ВµР В»Р ВµР Р…Р С• РІР‚вЂќ Р Р…Р В°Р В¶Р СР С‘ Ctrl+C",
 	["The PC side is removed separately: run windows/remove-ssh.ps1 in PowerShell on the PC. It deletes the router key and uninstalls the OpenSSH Server."] =
-		"ПК убирается отдельно: запусти windows/remove-ssh.ps1 в PowerShell на ПК. Скрипт удалит ключ роутера и снесёт OpenSSH Server."
+		"Р СџР С™ РЎС“Р В±Р С‘РЎР‚Р В°Р ВµРЎвЂљРЎРѓРЎРЏ Р С•РЎвЂљР Т‘Р ВµР В»РЎРЉР Р…Р С•: Р В·Р В°Р С—РЎС“РЎРѓРЎвЂљР С‘ windows/remove-ssh.ps1 Р Р† PowerShell Р Р…Р В° Р СџР С™. Р РЋР С”РЎР‚Р С‘Р С—РЎвЂљ РЎС“Р Т‘Р В°Р В»Р С‘РЎвЂљ Р С”Р В»РЎР‹РЎвЂЎ РЎР‚Р С•РЎС“РЎвЂљР ВµРЎР‚Р В° Р С‘ РЎРѓР Р…Р ВµРЎРѓРЎвЂРЎвЂљ OpenSSH Server."
 }
 
 local function T(str)
@@ -224,7 +224,7 @@ local function token_widget()
 <div class="cbi-value">
 	<div class="cbi-value-title">&nbsp;</div>
 	<div class="cbi-value-field">
-		<button type="button" class="cbi-button cbi-button-action" onclick="wmpCheckToken()">🔑 %s</button>
+		<button type="button" class="cbi-button cbi-button-action" onclick="wmpCheckToken()">СЂСџвЂќвЂ %s</button>
 		<span id="wmp-token-result" style="margin-left:10px"></span>
 	</div>
 </div>]], T("Check token"))
@@ -235,7 +235,7 @@ local function scan_widget()
 <div class="cbi-value">
 	<div class="cbi-value-title">&nbsp;</div>
 	<div class="cbi-value-field">
-		<button type="button" class="cbi-button cbi-button-action" onclick="wmpScan()">🔎 %s</button>
+		<button type="button" class="cbi-button cbi-button-action" onclick="wmpScan()">СЂСџвЂќР‹ %s</button>
 		<span id="wmp-scan-info" style="margin-left:10px"></span>
 		<div class="cbi-value-description">%s</div>
 		<div id="wmp-scan-result"></div>
@@ -249,7 +249,7 @@ local function delete_widget()
 	<div class="cbi-value-title">%s</div>
 	<div class="cbi-value-field">
 		<input type="text" id="wmp-delete-confirm" class="cbi-input-text" style="width:160px" placeholder="DELETE" />
-		<button type="button" class="cbi-button cbi-button-remove" onclick="wmpRemove()">🗑 %s</button>
+		<button type="button" class="cbi-button cbi-button-remove" onclick="wmpRemove()">СЂСџвЂ”вЂ %s</button>
 		<span id="wmp-remove-result" style="margin-left:10px"></span>
 		<div class="cbi-value-description" style="margin-top:12px">%s</div>
 	</div>
@@ -351,7 +351,7 @@ local function worker_widget()
 		<textarea id="wmp-worker-code" class="cbi-input-text" readonly spellcheck="false"
 			style="width:100%;height:340px;font-family:monospace;font-size:12px">]] .. esc .. [[</textarea>
 		<button type="button" class="cbi-button cbi-button-action" style="margin-top:8px"
-			onclick="wmpCopyWorker()">📋 ]] .. T("Copy") .. [[</button>
+			onclick="wmpCopyWorker()">СЂСџвЂњвЂ№ ]] .. T("Copy") .. [[</button>
 		<span id="wmp-copy-result" style="margin-left:10px"></span>
 	</div>
 </div>
@@ -396,7 +396,7 @@ s.anonymous = false
 
 o = s:option(ListValue, "lang", T("Language"))
 o:value("auto", T("Auto (LuCI)"))
-o:value("ru", "Русский")
+o:value("ru", "Р В РЎС“РЎРѓРЎРѓР С”Р С‘Р в„–")
 o:value("en", "English")
 o.default = "auto"
 o.rmempty = false
@@ -419,6 +419,17 @@ o.default = "0"
 o.rmempty = false
 o.description = T("Send an automatic 'PC is up' message after the PC was offline. Off by default: the bot only answers your commands.")
 
+o = s:option(ListValue, "proxy", T("Telegram API proxy"))
+o:value("cloudflare", T("Cloudflare Worker"))
+o:value("google", T("Google Apps Script"))
+o:value("custom", T("Custom URL"))
+o.default = "cloudflare"
+o.description = T("Choose how the bot reaches Telegram.")
+
+o = s:option(Value, "google_url", T("Google Apps Script URL"))
+o.default = ""
+o.placeholder = "https://script.google.com/macros/s/.../exec"
+o.description = T("Web App URL of the Google Apps Script proxy. Used when the proxy is 'Google Apps Script'.")
 o = s:option(Value, "api_base", T("API Base URL"))
 o.default = "https://api.telegram.org"
 o.placeholder = "https://api.telegram.org"
@@ -505,8 +516,16 @@ s.description = T("Type DELETE and press the button to remove WakeMyPc from this
 
 raw_option(s, "_delete", delete_widget)
 
--- Restart the bot when settings change so new values are picked up.
+-- Resolve the selected proxy into api_base, then restart the bot.
 function m.on_after_commit(self)
+	local proxy  = uci:get(CONFIG, "bot", "proxy") or "cloudflare"
+	local google = uci:get(CONFIG, "bot", "google_url") or ""
+
+	if proxy == "google" and google ~= "" then
+		uci:set(CONFIG, "bot", "api_base", google)
+		uci:commit(CONFIG)
+	end
+
 	if bot_running() then
 		sh("/etc/init.d/wakemypc reload")
 	end
