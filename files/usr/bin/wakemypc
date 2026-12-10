@@ -9,7 +9,7 @@
 # License: MIT
 #
 
-BOT_VERSION="1.0.14"
+BOT_VERSION="1.0.15"
 
 # The update offset must survive a reboot, so it lives in /etc. Runtime-only
 # state (bot name, offline timestamp) stays in /tmp.
@@ -20,6 +20,14 @@ BOOTSTRAP_FILE="$STATE_DIR/wakemypc.bootstrap"
 LEGACY_OFFSET="/tmp/wakemypc.offset"
 OFFLINE_FILE="/tmp/wakemypc.offline_since"
 NAME_FILE="/tmp/wakemypc.botname"
+GET_META_FILE="/tmp/wakemypc.get_meta"
+PENDING_RESET_FILE="/tmp/wakemypc.reset_pending"
+
+# A hung HTTP request must never block the loop for tens of seconds: the
+# Google Apps Script proxy can stop answering after a power action.
+HTTP_CONNECT_TIMEOUT=5
+HTTP_GET_MAX_TIME=15
+HTTP_SEND_MAX_TIME=15
 
 log() {
 	logger -t wakemypc "$*"
@@ -187,6 +195,96 @@ is_number() {
 	return 0
 }
 
+# Re-read the API settings from UCI. The main loop calls this when it resets a
+# stuck HTTP session, so a LuCI change of proxy/google_url/api_base is picked
+# up without restarting the bot.
+load_api_config() {
+	local _token _proxy _google _base _mode _api
+
+	_token=$(uci -q get wakemypc.bot.token)
+	_proxy=$(uci -q get wakemypc.bot.proxy)
+	_google=$(uci -q get wakemypc.bot.google_url)
+	_base=$(uci -q get wakemypc.bot.api_base)
+
+	[ -n "$_token" ] && TOKEN="$_token"
+	PROXY="$_proxy"
+	GOOGLE_URL="$_google"
+
+	if [ "$PROXY" = "google" ] && [ -n "$GOOGLE_URL" ]; then
+		_base="$GOOGLE_URL"
+	fi
+	[ -n "$_base" ] || _base="https://api.telegram.org"
+	case "$_base" in
+		*/) _base="${_base%/}" ;;
+	esac
+
+	case "$_base" in
+		*script.google.com*)
+			_mode="google"
+			_api="$_base"
+			;;
+		*)
+			_mode="path"
+			_api="${_base}/bot${TOKEN}"
+			;;
+	esac
+
+	if [ "$_base" != "$API_BASE" ] || [ "$_mode" != "$API_MODE" ]; then
+		log "API config reloaded: mode=$_mode base=$_base"
+	fi
+
+	API_BASE="$_base"
+	API_MODE="$_mode"
+	API="$_api"
+}
+
+# Ask the main loop for a fresh API session. A file is used instead of a shell
+# variable because confirm_off/confirm_reboot run in a background subshell.
+request_api_reset() {
+	: > "$PENDING_RESET_FILE" 2>/dev/null
+}
+
+# Drop stale HTTP/session state and re-read UCI. The update offset, the bot id
+# and the notify state are intentionally preserved.
+reset_api_session() {
+	local _reason="$1"
+
+	log "Resetting API session (${_reason:-manual}): reloading UCI and clearing HTTP state"
+	load_api_config
+	rm -f "$GET_META_FILE" 2>/dev/null
+}
+
+# Exponential-ish backoff with jitter: 5, 10, 20, 30, then 60 s + 0-3 s.
+retry_delay() {
+	local _fail _base _jitter
+
+	_fail="$1"
+	case "$_fail" in
+		1) _base=5 ;;
+		2) _base=10 ;;
+		3) _base=20 ;;
+		4) _base=30 ;;
+		*) _base=60 ;;
+	esac
+
+	_jitter=$(awk -v s="$(date +%s)$$" 'BEGIN { srand(s); print int(rand() * 4) }' 2>/dev/null)
+	is_number "$_jitter" || _jitter=0
+
+	echo $((_base + _jitter))
+}
+
+# Log the first failure and every fifth one, not every attempt.
+log_get_failure() {
+	local _fail _http _detail
+
+	_fail="$1"
+	_http="$2"
+	_detail="$3"
+
+	[ "$_fail" -eq 1 ] || [ $((_fail % 5)) -eq 0 ] || return 0
+	log "getUpdates failed (attempt $_fail, HTTP $_http): $_detail"
+}
+
 # Log unsuccessful API responses instead of silently dropping them.
 # Returns 0 on success, 1 on an actual API error (the caller can fall back).
 api_error() {
@@ -217,7 +315,7 @@ google_call() {
 	_ga="$2"
 	[ -n "$_ga" ] || _ga='{}'
 
-	curl -sL --max-time 30 -G "$API" \
+	curl -sL --connect-timeout "$HTTP_CONNECT_TIMEOUT" --max-time "$HTTP_SEND_MAX_TIME" -G "$API" \
 		--data-urlencode "bot_token=$TOKEN" \
 		--data-urlencode "method=$_gm" \
 		--data-urlencode "args=$_ga" 2>/dev/null
@@ -245,12 +343,12 @@ _send_impl() {
 		[ -n "$_args" ] || _args="{\"chat_id\":\"$_chat\",\"text\":\"$_text\"}"
 		_resp=$(google_call sendMessage "$_args")
 	elif [ -n "$_kb" ]; then
-		_resp=$(curl -sL --max-time 30 -X POST "$API/sendMessage" \
+		_resp=$(curl -sL --connect-timeout "$HTTP_CONNECT_TIMEOUT" --max-time "$HTTP_SEND_MAX_TIME" -X POST "$API/sendMessage" \
 			--data-urlencode "chat_id=$_chat" \
 			--data-urlencode "text=$_text" \
 			--data-urlencode "reply_markup=$_kb" 2>/dev/null)
 	else
-		_resp=$(curl -sL --max-time 30 -X POST "$API/sendMessage" \
+		_resp=$(curl -sL --connect-timeout "$HTTP_CONNECT_TIMEOUT" --max-time "$HTTP_SEND_MAX_TIME" -X POST "$API/sendMessage" \
 			--data-urlencode "chat_id=$_chat" \
 			--data-urlencode "text=$_text" 2>/dev/null)
 	fi
@@ -297,7 +395,7 @@ edit_msg() {
 		[ -n "$_args" ] || return 1
 		_resp=$(google_call editMessageText "$_args")
 	else
-		_resp=$(curl -sL --max-time 30 -X POST "$API/editMessageText" \
+		_resp=$(curl -sL --connect-timeout "$HTTP_CONNECT_TIMEOUT" --max-time "$HTTP_SEND_MAX_TIME" -X POST "$API/editMessageText" \
 			--data-urlencode "chat_id=$_chat" \
 			--data-urlencode "message_id=$_mid" \
 			--data-urlencode "text=$_text" 2>/dev/null)
@@ -332,7 +430,7 @@ bot_name() {
 		if [ "$API_MODE" = "google" ]; then
 			_resp=$(google_call getMe '{}')
 		else
-			_resp=$(curl -sL --max-time 15 "${API}/getMe" 2>/dev/null)
+			_resp=$(curl -sL --connect-timeout "$HTTP_CONNECT_TIMEOUT" --max-time "$HTTP_SEND_MAX_TIME" "${API}/getMe" 2>/dev/null)
 		fi
 
 		_name=$(echo "$_resp" | jq -r '.result.first_name // empty' 2>/dev/null)
@@ -353,7 +451,7 @@ bot_identity() {
 	if [ "$API_MODE" = "google" ]; then
 		_resp=$(google_call getMe '{}')
 	else
-		_resp=$(curl -sL --max-time 15 "${API}/getMe" 2>/dev/null)
+		_resp=$(curl -sL --connect-timeout "$HTTP_CONNECT_TIMEOUT" --max-time "$HTTP_SEND_MAX_TIME" "${API}/getMe" 2>/dev/null)
 	fi
 
 	echo "$_resp" | jq -r '.result.id // empty' 2>/dev/null
@@ -447,6 +545,7 @@ do_wake() {
 	fi
 
 	log "WOL packet sent to $PC_MAC via $LAN_IFACE"
+	request_api_reset
 
 	# One visible message: the "waiting" message is edited into the result.
 	_mid=$(send_id "$_chat" "$M_WOL_SENT $PC_NAME. $M_WOL_WAIT")
@@ -480,6 +579,7 @@ do_off() {
 	# shellcheck disable=SC2086
 	ssh $SSH_OPTS -i "$SSH_KEY" "${SSH_USER}@${PC_IP}" "shutdown /s /t 5" >/dev/null 2>&1
 	log "Shutdown command sent to $PC_IP"
+	request_api_reset
 	_mid=$(send_id "$_chat" "$M_SHUTDOWN_SENT $PC_NAME $M_SHUTDOWN_TAIL")
 
 	# Confirm in the background: the PC needs ~10-30 s to actually stop.
@@ -499,6 +599,7 @@ do_reboot() {
 	# shellcheck disable=SC2086
 	ssh $SSH_OPTS -i "$SSH_KEY" "${SSH_USER}@${PC_IP}" "shutdown /r /t 5" >/dev/null 2>&1
 	log "Reboot command sent to $PC_IP"
+	request_api_reset
 	_mid=$(send_id "$_chat" "$M_REBOOT_SENT $PC_NAME $M_REBOOT_TAIL")
 
 	# Confirm in the background: wait for the PC to go down, then to come back.
@@ -526,6 +627,7 @@ confirm_off() {
 		if ! pc_online; then
 			rm -f "$OFFLINE_FILE"
 			log "PC $PC_IP is off after ${_elapsed}s (shutdown confirmed)"
+			request_api_reset
 			finish_reply "$_chat" "$_mid" "$M_SHUTDOWN_DONE ($PC_NAME)"
 			return
 		fi
@@ -569,6 +671,7 @@ confirm_reboot() {
 		if pc_online; then
 			rm -f "$OFFLINE_FILE"
 			log "PC $PC_IP is back after ${_elapsed}s (reboot confirmed)"
+			request_api_reset
 			finish_reply "$_chat" "$_mid" "$M_REBOOT_DONE ${_elapsed}${M_SECONDS} ($PC_NAME)"
 			return
 		fi
@@ -677,24 +780,45 @@ $M_GREETING_3" "$KB_MAIN"
 # getUpdates with an explicit offset. The Google proxy only forwards the
 # "args" JSON object; sending a bare &offset= query was silently ignored by
 # it, so every poll returned the same old updates.
+#
+# The HTTP status and curl exit code are written to GET_META_FILE (the caller
+# runs in a command substitution, so variables set here would be lost). Short
+# connect/max-time values keep one stuck connection from blocking the loop.
 get_updates() {
-	local _offset _timeout _args
+	local _offset _timeout _args _raw _rc _http _body
+
 	_offset="$1"
-	_timeout="${2:-8}"
+	_timeout="${2:-5}"
 	_args=""
+	_raw=""
 
 	if [ "$API_MODE" = "google" ]; then
 		_args=$(jq -cn --argjson o "$_offset" --argjson t "$_timeout" \
 			'{offset:$o,timeout:$t}' 2>/dev/null)
 		[ -n "$_args" ] || _args="{\"offset\":$_offset,\"timeout\":$_timeout}"
 
-		curl -sL --max-time 35 -G "$API" \
+		_raw=$(curl -sL --connect-timeout "$HTTP_CONNECT_TIMEOUT" --max-time "$HTTP_GET_MAX_TIME" \
+			-H 'Cache-Control: no-cache' \
+			-w '\n%{http_code}' -G "$API" \
 			--data-urlencode "bot_token=$TOKEN" \
 			--data-urlencode "method=getUpdates" \
-			--data-urlencode "args=$_args" 2>/dev/null
+			--data-urlencode "args=$_args" 2>/dev/null)
 	else
-		curl -sL --max-time 35 "${API}/getUpdates?offset=${_offset}&timeout=${_timeout}" 2>/dev/null
+		_raw=$(curl -sL --connect-timeout "$HTTP_CONNECT_TIMEOUT" --max-time "$HTTP_GET_MAX_TIME" \
+			-H 'Cache-Control: no-cache' \
+			-w '\n%{http_code}' \
+			"${API}/getUpdates?offset=${_offset}&timeout=${_timeout}" 2>/dev/null)
 	fi
+
+	_rc=$?
+	_http=$(printf '%s' "$_raw" | tail -n 1)
+	case "$_http" in
+		''|*[!0-9]*) _http=000 ;;
+	esac
+	_body=$(printf '%s' "$_raw" | sed '$d')
+
+	printf '%s %s\n' "$_rc" "$_http" > "$GET_META_FILE" 2>/dev/null
+	printf '%s' "$_body"
 }
 
 # ---------------------------------------------------------------------------
@@ -704,9 +828,11 @@ get_updates() {
 main() {
 	local _offset _first _last_check _cur_id _stored_id
 	local _response _err _count _max _idx _update _uid _now
+	local _fail _meta _rc _http _detail _retry _delay
 	_offset=""
 	_first=0
 	_last_check=""
+	_fail=0
 
 	# One-time migration from the 1.0.12 /tmp offset. The bootstrap marker
 	# makes the bot skip the old (unanswered) backlog instead of replying to
@@ -747,25 +873,66 @@ main() {
 	_last_check=$(date +%s)
 
 	while :; do
-		_response=$(get_updates "$_offset" 8)
-
-		if [ -z "$_response" ]; then
-			log "No response from Telegram API, retrying"
-			sleep 5
-			continue
+		# A power action (including the background shutdown/reboot
+		# confirmation) asks for a fresh API session.
+		if [ -f "$PENDING_RESET_FILE" ]; then
+			rm -f "$PENDING_RESET_FILE"
+			reset_api_session "power action"
 		fi
 
-		if ! echo "$_response" | jq -e '.ok == true' >/dev/null 2>&1; then
+		_response=$(get_updates "$_offset" 5)
+
+		_meta=$(cat "$GET_META_FILE" 2>/dev/null)
+		_rc="${_meta%% *}"
+		_http="${_meta##* }"
+		is_number "$_rc" || _rc=0
+		is_number "$_http" || _http=000
+
+		_detail=""
+		if [ "$_rc" -ne 0 ]; then
+			_detail="curl exit $_rc (timeout/connect)"
+		elif [ -z "$_response" ]; then
+			_detail="empty body"
+		elif ! echo "$_response" | jq -e '.ok == true' >/dev/null 2>&1; then
 			_err=$(echo "$_response" | jq -r '.description // empty' 2>/dev/null)
-			log "ERROR from Telegram API: ${_err:-invalid response}"
-			sleep 10
+			[ -n "$_err" ] || _err="non-JSON body: $(printf '%s' "$_response" | tr '\n' ' ' | cut -c1-120)"
+			_detail="Telegram: $_err"
+			case "$_err" in
+				*"terminated by other getUpdates"*)
+					_detail="$_detail (another bot instance is polling; restart the service)"
+					;;
+			esac
+		elif ! echo "$_response" | jq -e '.result | type == "array"' >/dev/null 2>&1; then
+			_detail="result is not an array"
+		fi
+
+		if [ -n "$_detail" ]; then
+			_fail=$((_fail + 1))
+			log_get_failure "$_fail" "$_http" "$_detail"
+
+			_retry=$(echo "$_response" | jq -r '.parameters.retry_after // empty' 2>/dev/null)
+			if is_number "$_retry" && [ "$_retry" -gt 0 ]; then
+				_delay="$_retry"
+			else
+				_delay=$(retry_delay "$_fail")
+			fi
+
+			# Reload config / clear stale HTTP state after repeated failures,
+			# and then occasionally while the outage continues.
+			if [ "$_fail" -eq 3 ] || { [ "$_fail" -gt 3 ] && [ $((_fail % 10)) -eq 0 ]; }; then
+				reset_api_session "repeated getUpdates failures"
+			fi
+
+			if [ "$_fail" -eq 1 ] || [ $((_fail % 5)) -eq 0 ]; then
+				log "Retrying getUpdates in ${_delay}s"
+			fi
+			sleep "$_delay"
 			continue
 		fi
 
-		if ! echo "$_response" | jq -e '.result | type == "array"' >/dev/null 2>&1; then
-			log "ERROR: Telegram API result is not an array"
-			sleep 5
-			continue
+		if [ "$_fail" -gt 0 ]; then
+			log "getUpdates recovered after $_fail failure(s)"
+			_fail=0
 		fi
 
 		_count=$(echo "$_response" | jq -r '.result | length' 2>/dev/null)
