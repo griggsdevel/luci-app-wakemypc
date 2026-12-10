@@ -9,7 +9,7 @@
 # License: MIT
 #
 
-BOT_VERSION="1.0.13"
+BOT_VERSION="1.0.14"
 
 # The update offset must survive a reboot, so it lives in /etc. Runtime-only
 # state (bot name, offline timestamp) stays in /tmp.
@@ -188,6 +188,7 @@ is_number() {
 }
 
 # Log unsuccessful API responses instead of silently dropping them.
+# Returns 0 on success, 1 on an actual API error (the caller can fall back).
 api_error() {
 	local _resp _what _desc
 	_resp="$1"
@@ -195,7 +196,7 @@ api_error() {
 
 	if [ -z "$_resp" ]; then
 		log "API $_what: empty response"
-		return 0
+		return 1
 	fi
 
 	if echo "$_resp" | jq -e '.ok == true' >/dev/null 2>&1; then
@@ -205,7 +206,7 @@ api_error() {
 	_desc=$(echo "$_resp" | jq -r '.description // empty' 2>/dev/null)
 	[ -n "$_desc" ] || _desc=$(echo "$_resp" | tr '\n' ' ' | cut -c1-200)
 	log "API $_what failed: $_desc"
-	return 0
+	return 1
 }
 
 # Call a Telegram method through the Google Apps Script proxy.
@@ -262,38 +263,39 @@ send() {
 	_send_impl "$@" >/dev/null
 }
 
+# Prints the message_id. Telegram always returns result.message_id for a
+# successful sendMessage; the Google proxy forwards that JSON unchanged.
 send_id() {
-	_send_impl "$@" 2>/dev/null | tail -n 1
+	local _mid
+	_mid=$(_send_impl "$@" 2>/dev/null | tail -n 1)
+	if [ -z "$_mid" ]; then
+		log "sendMessage returned no message_id; completion will be a new message"
+	fi
+	echo "$_mid"
 }
 
 # editMessageText -> turns the already sent status message into the final one.
+#
+# Telegram only accepts an INLINE keyboard in reply_markup for edits; passing
+# the main reply keyboard makes editMessageText fail ("inline keyboard
+# expected") and messages sent with a reply keyboard cannot be edited at all
+# ("message can't be edited"). Therefore edits never carry reply_markup, and
+# the initial wake/off/reboot message is sent without it.
 edit_msg() {
-	local _chat _mid _text _kb _args _resp
+	local _chat _mid _text _args _resp
 	_chat="$1"
 	_mid="$2"
 	_text="$3"
-	_kb="$4"
 	_args=""
 	_resp=""
 
 	[ -n "$_mid" ] || return 1
 
 	if [ "$API_MODE" = "google" ]; then
-		if [ -n "$_kb" ]; then
-			_args=$(jq -cn --arg c "$_chat" --argjson m "$_mid" --arg t "$_text" --arg kb "$_kb" \
-				'{chat_id:$c,message_id:$m,text:$t,reply_markup:$kb}' 2>/dev/null)
-		else
-			_args=$(jq -cn --arg c "$_chat" --argjson m "$_mid" --arg t "$_text" \
-				'{chat_id:$c,message_id:$m,text:$t}' 2>/dev/null)
-		fi
+		_args=$(jq -cn --arg c "$_chat" --argjson m "$_mid" --arg t "$_text" \
+			'{chat_id:$c,message_id:$m,text:$t}' 2>/dev/null)
 		[ -n "$_args" ] || return 1
 		_resp=$(google_call editMessageText "$_args")
-	elif [ -n "$_kb" ]; then
-		_resp=$(curl -sL --max-time 30 -X POST "$API/editMessageText" \
-			--data-urlencode "chat_id=$_chat" \
-			--data-urlencode "message_id=$_mid" \
-			--data-urlencode "text=$_text" \
-			--data-urlencode "reply_markup=$_kb" 2>/dev/null)
 	else
 		_resp=$(curl -sL --max-time 30 -X POST "$API/editMessageText" \
 			--data-urlencode "chat_id=$_chat" \
@@ -302,22 +304,22 @@ edit_msg() {
 	fi
 
 	api_error "$_resp" "editMessageText"
-	return 0
 }
 
 # Finish a command with exactly one visible message: edit the message that was
-# sent at the start, or send the result when that message never went through.
+# sent at the start. Only when that message never went through or cannot be
+# edited, send the result as a new message (so the user still gets it).
 finish_reply() {
 	local _chat _mid _text
 	_chat="$1"
 	_mid="$2"
 	_text="$3"
 
-	if [ -n "$_mid" ]; then
-		edit_msg "$_chat" "$_mid" "$_text" "$KB_MAIN"
-	else
-		send "$_chat" "$_text" "$KB_MAIN"
+	if [ -n "$_mid" ] && edit_msg "$_chat" "$_mid" "$_text"; then
+		return 0
 	fi
+
+	send "$_chat" "$_text" "$KB_MAIN"
 }
 
 # Display name of the bot as created in @BotFather (cached in /tmp).
@@ -478,7 +480,7 @@ do_off() {
 	# shellcheck disable=SC2086
 	ssh $SSH_OPTS -i "$SSH_KEY" "${SSH_USER}@${PC_IP}" "shutdown /s /t 5" >/dev/null 2>&1
 	log "Shutdown command sent to $PC_IP"
-	_mid=$(send_id "$_chat" "$M_SHUTDOWN_SENT $PC_NAME $M_SHUTDOWN_TAIL" "$KB_MAIN")
+	_mid=$(send_id "$_chat" "$M_SHUTDOWN_SENT $PC_NAME $M_SHUTDOWN_TAIL")
 
 	# Confirm in the background: the PC needs ~10-30 s to actually stop.
 	confirm_off "$_chat" "$_mid" &
@@ -497,7 +499,7 @@ do_reboot() {
 	# shellcheck disable=SC2086
 	ssh $SSH_OPTS -i "$SSH_KEY" "${SSH_USER}@${PC_IP}" "shutdown /r /t 5" >/dev/null 2>&1
 	log "Reboot command sent to $PC_IP"
-	_mid=$(send_id "$_chat" "$M_REBOOT_SENT $PC_NAME $M_REBOOT_TAIL" "$KB_MAIN")
+	_mid=$(send_id "$_chat" "$M_REBOOT_SENT $PC_NAME $M_REBOOT_TAIL")
 
 	# Confirm in the background: wait for the PC to go down, then to come back.
 	confirm_reboot "$_chat" "$_mid" &

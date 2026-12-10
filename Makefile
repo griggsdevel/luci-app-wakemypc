@@ -1,4 +1,4 @@
-#
+﻿#
 # Copyright (c) 2026 WakeMyPc contributors
 #
 # This is free software, licensed under the MIT License.
@@ -7,7 +7,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-wakemypc
-PKG_VERSION:=1.0.13
+PKG_VERSION:=1.0.14
 PKG_RELEASE:=1
 
 PKG_LICENSE:=MIT
