@@ -81,6 +81,7 @@ rm -f /etc/config/wakemypc
 # --- 4. Temp/state files ----------------------------------------------------
 
 rm -f /tmp/wakemypc.*
+rm -f /etc/wakemypc.offset /etc/wakemypc.bot_id /etc/wakemypc.bootstrap
 rm -rf /tmp/luci-modulecache
 rm -f /tmp/luci-indexcache* 2>/dev/null
 

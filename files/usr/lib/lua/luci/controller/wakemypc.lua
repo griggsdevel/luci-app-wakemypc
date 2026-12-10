@@ -15,6 +15,7 @@ local BOT_INIT    = "/etc/init.d/wakemypc"
 local UNINSTALLER = "/usr/lib/wakemypc/uninstall.sh"
 local UPDATER     = "/usr/lib/wakemypc/update.sh"
 local RAW_BASE    = "https://raw.githubusercontent.com/griggsdevel/luci-app-wakemypc/main"
+local REPO_RAW    = "https://raw.githubusercontent.com/griggsdevel/luci-app-wakemypc"
 
 -- ---------------------------------------------------------------------------
 -- Helpers
@@ -155,21 +156,115 @@ local function bot_version()
 	return txt:match('BOT_VERSION="([^"]+)"') or "?"
 end
 
-local function latest_version()
-	local txt = sh("wget -qO- --timeout=8 " .. shellq(RAW_BASE .. "/files/usr/bin/wakemypc"))
-	if not txt or txt == "" then
-		txt = sh("curl -fsSL --max-time 8 " .. shellq(RAW_BASE .. "/files/usr/bin/wakemypc"))
+-- Semver-ish comparison by numeric parts.
+local function ver_parts(v)
+	local t = {}
+	for n in tostring(v or ""):gmatch("%d+") do
+		t[#t + 1] = tonumber(n)
 	end
-	local v = txt and txt:match('BOT_VERSION="([^"]+)"')
-	return v or ""
+	return t
 end
 
-local function status_json(output)
+-- ver_gt("1.0.13", "1.0.12") -> true
+local function ver_gt(a, b)
+	local x, y = ver_parts(a), ver_parts(b)
+	local n = #x
+	if #y > n then
+		n = #y
+	end
+	for i = 1, n do
+		local xi = x[i] or 0
+		local yi = y[i] or 0
+		if xi > yi then return true end
+		if xi < yi then return false end
+	end
+	return false
+end
+
+local LATEST_CACHE = "/tmp/wakemypc.latest"
+local LATEST_TTL   = 90
+
+local function read_latest_cache()
+	local f = io.open(LATEST_CACHE, "r")
+	if not f then
+		return nil, nil
+	end
+	local txt = f:read("*a") or ""
+	f:close()
+	local v, ts = txt:match("^(%S+)%s+(%d+)")
+	return v, tonumber(ts)
+end
+
+local function write_latest_cache(v)
+	local f = io.open(LATEST_CACHE, "w")
+	if f then
+		f:write(v, " ", tostring(os.time()), "\n")
+		f:close()
+	end
+end
+
+-- Latest commit SHA on main. raw.githubusercontent.com ignores cache-busting
+-- query strings and keeps a 5-minute CDN cache, so the raw main URL can still
+-- return the previous release right after a push. Fetching by an immutable
+-- commit SHA avoids that window.
+local function github_latest_sha()
+	local api = "https://api.github.com/repos/griggsdevel/luci-app-wakemypc/git/ref/heads/main"
+	local txt = sh("curl -fsSL --max-time 8 " ..
+		"-H 'Accept: application/vnd.github+json' " ..
+		"-H 'User-Agent: luci-app-wakemypc' " .. shellq(api))
+	local sha = txt and txt:match('"sha"%s*:%s*"(%x+)"')
+	return sha
+end
+
+-- Latest BOT_VERSION from GitHub. The result is cached locally for 90 s (the
+-- LuCI page calls status on every load/refresh).
+local function fetch_latest()
+	local sha = github_latest_sha()
+	local url
+
+	if sha then
+		url = REPO_RAW .. "/" .. sha .. "/files/usr/bin/wakemypc"
+	else
+		url = RAW_BASE .. "/files/usr/bin/wakemypc?ts=" .. tostring(os.time())
+	end
+
+	local txt = sh("curl -fsSL --max-time 8 -H 'Cache-Control: no-cache' " .. shellq(url))
+	if not txt or txt == "" then
+		txt = sh("wget -qO- --timeout=8 " .. shellq(url))
+	end
+	local v = txt and txt:match('BOT_VERSION="([^"]+)"')
+	return v or nil
+end
+
+local function latest_version()
+	local cached, ts = read_latest_cache()
+	local now = os.time()
+
+	if cached and ts and (now - ts) >= 0 and (now - ts) < LATEST_TTL then
+		return cached, true
+	end
+
+	local v = fetch_latest()
+	if v then
+		write_latest_cache(v)
+		return v, true
+	end
+
+	if cached then
+		return cached, false
+	end
+
+	return "", false
+end
+
+-- Full status payload (bot + pc + version), optionally with a command output.
+local function status_json(output, ok_override)
 	local pc = pc_online()
 	local state
-	local cur    = bot_version()
-	local latest = latest_version()
-	local upd    = (latest ~= "" and latest ~= cur) and "true" or "false"
+	local cur      = bot_version()
+	local latest, latest_ok = latest_version()
+	local upd      = (latest_ok and latest ~= "" and ver_gt(latest, cur)) and "true" or "false"
+	local ok       = (ok_override == nil) and true or ok_override
 
 	if pc == true then
 		state = "on"
@@ -179,15 +274,16 @@ local function status_json(output)
 		state = "unknown"
 	end
 
+	local fields = string.format(
+		'"ok":%s,"bot":%s,"pc":"%s","version":"%s","latest":"%s","latest_ok":%s,"update_available":%s',
+		ok and "true" or "false", bot_running() and "true" or "false", state,
+		jesc(cur), jesc(latest), latest_ok and "true" or "false", upd)
+
 	if output and output ~= "" then
-		return string.format(
-			'{"ok":true,"bot":%s,"pc":"%s","version":"%s","latest":"%s","update_available":%s,"output":"%s"}',
-			bot_running() and "true" or "false", state, jesc(cur), jesc(latest), upd, jesc(trim(output)))
+		fields = fields .. ',"output":"' .. jesc(trim(output)) .. '"'
 	end
 
-	return string.format(
-		'{"ok":true,"bot":%s,"pc":"%s","version":"%s","latest":"%s","update_available":%s}',
-		bot_running() and "true" or "false", state, jesc(cur), jesc(latest), upd)
+	return "{" .. fields .. "}"
 end
 
 local function wait_until(pred, seconds)
@@ -249,28 +345,39 @@ local function read_logs()
 	return out
 end
 
-local function check_token()
-	local c    = uci_cursor()
-	local tok  = c:get(UCI_CONFIG, "bot", "token") or ""
-	local base = c:get(UCI_CONFIG, "bot", "api_base") or ""
+-- Resolve the API base the same way the bot does: proxy=google uses google_url.
+local function effective_api_base(c)
+	local proxy  = c:get(UCI_CONFIG, "bot", "proxy") or ""
+	local base   = c:get(UCI_CONFIG, "bot", "api_base") or ""
+	local google = c:get(UCI_CONFIG, "bot", "google_url") or ""
 
-	if tok == "" then
-		return { ok = false, error = "Token is empty / Токен не задан" }
+	if proxy == "google" and google ~= "" then
+		base = google
 	end
 
 	if base == "" then
 		base = "https://api.telegram.org"
 	end
 
-	base = base:gsub("/+$", "")
+	return (base:gsub("/+$", ""))
+end
 
+local function check_token()
+	local c    = uci_cursor()
+	local tok  = c:get(UCI_CONFIG, "bot", "token") or ""
+
+	if tok == "" then
+		return { ok = false, error = "Token is empty / Токен не задан" }
+	end
+
+	local base = effective_api_base(c)
 	local url
 	if base:find("script.google.com", 1, true) then
-		url = base .. "?bot_token=" .. tok .. "&method=getMe"
+		url = base .. "?bot_token=" .. tok .. "&method=getMe&args=%7B%7D"
 	else
 		url = base .. "/bot" .. tok .. "/getMe"
 	end
-	local res = sh("curl -sL --max-time 20 " .. shellq(url))
+	local res = sh("curl -fsSL --max-time 20 " .. shellq(url))
 
 	if res == "" then
 		return { ok = false, error = "No response from API / API не отвечает" }
@@ -304,19 +411,46 @@ end
 
 -- Pull the latest files from GitHub. update.sh does the version check and the
 -- file replacement; when it is not installed yet, fetch it once and run it.
+-- The exit code is part of the result: the UI must show ok=false on failure.
 local function do_update()
 	local cmd
+	local sha  = github_latest_sha()
+	local base = sha and (REPO_RAW .. "/" .. sha) or RAW_BASE
+	local url  = shellq(base .. "/update.sh")
+	local run_new = "NONINTERACTIVE=1 sh /tmp/wmp-update.sh </dev/null"
+	local run_old = "NONINTERACTIVE=1 sh " .. UPDATER .. " </dev/null"
 
-	if fs.access(UPDATER) then
-		cmd = "NONINTERACTIVE=1 sh " .. UPDATER .. " </dev/null"
-	else
-		cmd = "wget -qO /tmp/wmp-update.sh '" .. RAW_BASE .. "/update.sh' && " ..
-			"NONINTERACTIVE=1 sh /tmp/wmp-update.sh </dev/null"
+	-- Pass the already resolved SHA to the updater, so it does not have to
+	-- resolve "main" again (and cannot fall back to a stale main CDN copy).
+	if sha then
+		run_new = "WAKEMYPC_BRANCH=" .. sha .. " " .. run_new
 	end
 
-	local out = sh(cmd)
+	if fs.access(UPDATER) then
+		-- Always run the updater from GitHub: the installed copy may be from an
+		-- older release (1.0.12 compared only BOT_VERSION and did not migrate
+		-- config/offset). The installed copy is only a fallback.
+		local dl = "(curl -fsSL --max-time 30 -o /tmp/wmp-update.sh " .. url ..
+			" || wget -qO /tmp/wmp-update.sh " .. url .. ")"
+
+		cmd = "if " .. dl .. "; then " .. run_new .. "; " ..
+			"else " .. run_old .. "; fi"
+	else
+		cmd = "(curl -fsSL --max-time 30 -o /tmp/wmp-update.sh " .. url ..
+			" || wget -qO /tmp/wmp-update.sh " .. url ..
+			") && " .. run_new
+	end
+
+	-- sh() does not expose the exit status, so append a marker and parse it.
+	local out = sh("{ " .. cmd .. " ; } 2>&1; echo \"__WMP_RC:$?\"")
+	local rc  = tonumber(out:match("__WMP_RC:(%d+)")) or 1
+	out = out:gsub("%s*__WMP_RC:%d+%s*$", "")
+
+	-- A successful update must not keep serving the cached "latest" version.
+	sh("rm -f " .. LATEST_CACHE)
 	sh("rm -f /tmp/luci-indexcache* ; rm -rf /tmp/luci-modulecache")
-	return out
+
+	return { ok = (rc == 0), rc = rc, output = out }
 end
 
 local function do_remove()
@@ -335,6 +469,7 @@ local function do_remove()
 	sh("rm -f /usr/lib/lua/luci/model/cbi/wakemypc.lua")
 	sh("rm -rf /usr/lib/lua/luci/view/wakemypc")
 	sh("rm -f /etc/config/wakemypc /tmp/wakemypc.*")
+	sh("rm -f /etc/wakemypc.offset /etc/wakemypc.bot_id /etc/wakemypc.bootstrap")
 	sh("rm -f /tmp/luci-indexcache* ; rm -rf /tmp/luci-modulecache")
 	out[#out + 1] = "[WakeMyPc] removed / удалено"
 	return table.concat(out, "\n")
@@ -374,7 +509,8 @@ function action_control()
 		body = status_json(do_restart())
 
 	elseif action == "update" then
-		body = status_json(do_update())
+		local r = do_update()
+		body = status_json(r.output, r.ok)
 
 	elseif action == "logs" then
 		body = string.format('{"ok":true,"logs":"%s"}', jesc(read_logs()))

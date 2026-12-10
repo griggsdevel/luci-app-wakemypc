@@ -66,6 +66,7 @@ var WMP_T = {
 		del_bad: 'Введи DELETE для подтверждения',
 		del_confirm: 'Полностью удалить WakeMyPc с роутера?',
 		update: 'Обновить',
+		upd_failed: 'проверка обновлений недоступна',
 		upd_confirm: 'Обновить WakeMyPc с GitHub? Бот будет перезапущен.',
 		applied: 'Подставлено, проверь поля выше и нажми «Сохранить»:'
 	},
@@ -80,6 +81,7 @@ var WMP_T = {
 		del_bad: 'Type DELETE to confirm',
 		del_confirm: 'Remove WakeMyPc from this router completely?',
 		update: 'Update',
+		upd_failed: 'update check failed',
 		upd_confirm: 'Update WakeMyPc from GitHub? The bot will be restarted.',
 		applied: 'Filled in, check the fields above and press Save:'
 	}
@@ -139,6 +141,8 @@ function wmpRenderStatus(d) {
 	var v = d.version ? ('v' + d.version) : '';
 	if (d.update_available && d.latest) {
 		v = 'v' + d.version + ' → v' + d.latest;
+	} else if (d.latest_ok === false) {
+		v += ' ⚠ ' + wmpT('upd_failed');
 	}
 	wmpSetText('wmp-version', v);
 
@@ -155,10 +159,8 @@ function wmpUpdate() {
 	wmpPost('update', {}, function(d) {
 		var txt = (d.output || d.error || '').replace(/\s*\n+\s*/g, ' · ');
 		wmpSetText('wmp-action-result', (d.ok ? '' : wmpT('error') + ': ') + txt);
-		if (d.ok) {
-			wmpRenderStatus(d);
-			setTimeout(wmpRefresh, 2000);
-		}
+		wmpRenderStatus(d);
+		setTimeout(wmpRefresh, 2000);
 	});
 }
 
@@ -275,6 +277,7 @@ document.addEventListener('DOMContentLoaded', function() {
 	var p = document.querySelector('.wmp-lbl-stop'); if (p) p.textContent = wmpT('stop');
 	var r = document.querySelector('.wmp-lbl-restart'); if (r) r.textContent = wmpT('restart');
 	var l = document.querySelector('.wmp-lbl-logs'); if (l) l.textContent = wmpT('logs');
+	var u = document.querySelector('.wmp-lbl-update'); if (u) u.textContent = wmpT('update');
 
 	var bot = '__BOT_RUN__';
 	var pc = '__PC_STATE__';

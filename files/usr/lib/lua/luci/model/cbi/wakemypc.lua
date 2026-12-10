@@ -88,6 +88,18 @@ local RU = {
 	["3. Copy the Worker address (https://NAME.ACCOUNT.workers.dev)."] = "3. Скопируйте адрес Worker'а (https://ИМЯ.АККАУНТ.workers.dev).",
 	["4. Paste it into 'API Base URL', Save & Apply, then 'Check token'."] = "4. Вставьте его в «Базовый URL API», сохраните и нажмите «Проверить токен».",
 	["Worker code"] = "Код Worker'а",
+	["Telegram proxy (Google Apps Script)"] = "Прокси для Telegram (Google Apps Script)",
+	["Use this proxy when api.telegram.org is blocked and you prefer Google Apps Script. Deploy the script below as a Web App (Execute as: Me, Who has access: Anyone), then paste the /exec URL into 'Google Apps Script URL' above."] =
+		"Используйте этот прокси, если api.telegram.org заблокирован и удобнее Google Apps Script. Разверните код ниже как Web App (Execute as: Me, Who has access: Anyone) и вставьте URL, оканчивающийся на /exec, в «Google Apps Script URL» выше.",
+	["1. Open script.google.com -> New project."] = "1. Открой script.google.com → Новый проект.",
+	["2. Paste the code below into Code.gs and save."] = "2. Вставь код ниже в Code.gs и сохрани.",
+	["3. Deploy -> New deployment -> Web app; Execute as: Me; Who has access: Anyone."] = "3. Deploy → New deployment → Web app; Execute as: Me; Who has access: Anyone.",
+	["4. Copy the Web app URL ending with /exec."] = "4. Скопируй URL Web App, оканчивающийся на /exec.",
+	["5. Paste it into 'Google Apps Script URL', Save & Apply, then 'Check token'."] = "5. Вставь его в «Google Apps Script URL», сохрани и нажми «Проверить токен».",
+	["Google Apps Script code"] = "Код Google Apps Script",
+	["Route workaround (WARP/DPI)"] = "Обход маршрутизации (WARP/DPI)",
+	["Pins the proxy host to the main routing table, prefers IPv4 DNS and restarts zapret2. Disable it if Telegram works on this router without it."] =
+		"Привязывает хост прокси к основной таблице маршрутизации, предпочитает IPv4 в DNS и перезапускает zapret2. Отключи, если Telegram работает на этом роутере и без этого.",
 	["Copy"] = "Копировать",
 	["Copied"] = "Скопировано",
 	["Selected - press Ctrl+C"] = "Выделено — нажми Ctrl+C",
@@ -281,16 +293,30 @@ local WORKER_JS = [==[
 /*
  * Cloudflare Worker: HTTP proxy for the Telegram Bot API.
  * Worker -> https://api.telegram.org/bot<token>/<method>
- * Deploy, then put https://<name>.<account>.workers.dev into "API Base URL".
+ *
+ * Works at the root (https://NAME.ACCOUNT.workers.dev) and behind a route
+ * prefix (https://example.com/tg/bot<token>/<method>): the prefix is stripped.
+ * Deploy, then put the Worker address into "API Base URL".
  */
-const URL_PATH_REGEX = /^\/bot(?<bot_token>[^/]+)\/(?<api_method>[a-z]+)/i;
+const BOT_PATH_REGEX = /\/bot[^/]+\/[a-z]+/i;
+const FILE_PATH_REGEX = /\/file\/bot[^/]+\/.+/i;
 
-/* Downloads: /file/bot<token>/<file_path> */
-const FILE_PATH_REGEX = /^\/file\/bot(?<bot_token>[^/]+)\/(?<file_path>.+)/i;
+function telegramPath(pathname) {
+	const fileMatch = pathname.match(FILE_PATH_REGEX);
+	if (fileMatch) {
+		return fileMatch[0];
+	}
+	const botMatch = pathname.match(BOT_PATH_REGEX);
+	if (botMatch) {
+		return botMatch[0];
+	}
+	return null;
+}
 
-async function handleTelegramRequest(request) {
+async function handleTelegramRequest(request, targetPath) {
 	const url = new URL(request.url);
 	url.hostname = 'api.telegram.org';
+	url.pathname = targetPath;
 	const newRequest = new Request(url.toString(), request);
 	return await fetch(newRequest);
 }
@@ -316,9 +342,10 @@ async function handle404Request() {
 
 async function handleRequest(request) {
 	const { pathname } = new URL(request.url);
+	const targetPath = telegramPath(pathname);
 
-	if (URL_PATH_REGEX.test(pathname) || FILE_PATH_REGEX.test(pathname)) {
-		return await handleTelegramRequest(request);
+	if (targetPath) {
+		return await handleTelegramRequest(request, targetPath);
 	}
 
 	if (pathname === '/') {
@@ -333,45 +360,96 @@ addEventListener('fetch', (event) => {
 });
 ]==]
 
-local function worker_widget()
-	local esc = WORKER_JS:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
-	local copied = T("Copied"):gsub("'", "\\'")
-	local selected = T("Selected - press Ctrl+C"):gsub("'", "\\'")
+local function js_esc(txt)
+	return (tostring(txt or ""):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
+end
 
+-- Shared textarea + Copy button. data-* attributes keep the translations out
+-- of the inline script, so quotes in RU/EN strings cannot break it.
+local function code_widget(code, title, textarea_id, result_id)
 	return [[
 <div class="cbi-value">
-	<div class="cbi-value-title">]] .. T("Worker code") .. [[</div>
+	<div class="cbi-value-title">]] .. title .. [[</div>
 	<div class="cbi-value-field">
-		<ol style="margin:0 0 10px 0;padding-left:22px">
+		<textarea id="]] .. textarea_id .. [[" class="cbi-input-text" readonly spellcheck="false"
+			data-copied="]] .. T("Copied") .. [["
+			data-selected="]] .. T("Selected - press Ctrl+C") .. [["
+			style="width:100%;height:320px;font-family:monospace;font-size:12px">]] .. js_esc(code) .. [[</textarea>
+		<div>
+			<button type="button" class="cbi-button cbi-button-action" style="margin-top:8px"
+				onclick="wmpCopyCode(']] .. textarea_id .. [[', ']] .. result_id .. [[')">📋 ]] .. T("Copy") .. [[</button>
+			<span id="]] .. result_id .. [[" style="margin-left:10px"></span>
+		</div>
+	</div>
+</div>]]
+end
+
+local function worker_widget()
+	return [[
+<div class="cbi-value">
+	<div class="cbi-value-field">
+		<ol class="wmp-steps">
 			<li>]] .. T("1. dash.cloudflare.com -> Workers & Pages -> Create -> Worker.") .. [[</li>
 			<li>]] .. T("2. Paste the code below and press Deploy.") .. [[</li>
 			<li>]] .. T("3. Copy the Worker address (https://NAME.ACCOUNT.workers.dev).") .. [[</li>
 			<li>]] .. T("4. Paste it into 'API Base URL', Save & Apply, then 'Check token'.") .. [[</li>
 		</ol>
-		<textarea id="wmp-worker-code" class="cbi-input-text" readonly spellcheck="false"
-			style="width:100%;height:340px;font-family:monospace;font-size:12px">]] .. esc .. [[</textarea>
-		<button type="button" class="cbi-button cbi-button-action" style="margin-top:8px"
-			onclick="wmpCopyWorker()">📋 ]] .. T("Copy") .. [[</button>
-		<span id="wmp-copy-result" style="margin-left:10px"></span>
 	</div>
 </div>
+]] .. code_widget(WORKER_JS, T("Worker code"), "wmp-worker-code", "wmp-copy-result") .. [[
 <script>
-function wmpCopyWorker() {
-	var t = document.getElementById('wmp-worker-code');
-	var r = document.getElementById('wmp-copy-result');
+function wmpCopyCode(id, resId) {
+	var t = document.getElementById(id);
+	var r = document.getElementById(resId);
 	if (!t) { return; }
 	t.focus();
 	t.select();
-	t.setSelectionRange(0, t.value.length);
+	if (t.setSelectionRange) { t.setSelectionRange(0, t.value.length); }
 	var ok = false;
 	try { ok = document.execCommand('copy'); } catch (e) { }
 	if (navigator.clipboard && navigator.clipboard.writeText) {
-		navigator.clipboard.writeText(t.value);
 		ok = true;
+		navigator.clipboard.writeText(t.value);
 	}
-	if (r) { r.textContent = ok ? ']] .. copied .. [[' : ']] .. selected .. [['; }
+	if (r) {
+		var copied = t.getAttribute('data-copied') || 'Copied';
+		var selected = t.getAttribute('data-selected') || 'Selected - press Ctrl+C';
+		r.textContent = ok ? copied : selected;
+	}
 }
 </script>]]
+end
+
+-- Google Apps Script proxy. The code is installed as a separate file so it can
+-- be viewed/copied from GitHub too (google-apps-script/Code.gs).
+local GOOGLE_GS_FILE = "/usr/lib/wakemypc/google-apps-script.gs"
+
+local function google_script_code()
+	local f = io.open(GOOGLE_GS_FILE, "r")
+	if f then
+		local txt = f:read("*a") or ""
+		f:close()
+		if txt ~= "" then
+			return txt
+		end
+	end
+	return "-- google-apps-script.gs is missing; run update.sh to install it.\n"
+end
+
+local function google_widget()
+	return [[
+<div class="cbi-value">
+	<div class="cbi-value-field">
+		<ol class="wmp-steps">
+			<li>]] .. T("1. Open script.google.com -> New project.") .. [[</li>
+			<li>]] .. T("2. Paste the code below into Code.gs and save.") .. [[</li>
+			<li>]] .. T("3. Deploy -> New deployment -> Web app; Execute as: Me; Who has access: Anyone.") .. [[</li>
+			<li>]] .. T("4. Copy the Web app URL ending with /exec.") .. [[</li>
+			<li>]] .. T("5. Paste it into 'Google Apps Script URL', Save & Apply, then 'Check token'.") .. [[</li>
+		</ol>
+	</div>
+</div>
+]] .. code_widget(google_script_code(), T("Google Apps Script code"), "wmp-google-code", "wmp-google-copy-result")
 end
 
 -- ---------------------------------------------------------------------------
@@ -419,6 +497,11 @@ o.default = "0"
 o.rmempty = false
 o.description = T("Send an automatic 'PC is up' message after the PC was offline. Off by default: the bot only answers your commands.")
 
+o = s:option(Flag, "route_fix", T("Route workaround (WARP/DPI)"))
+o.default = "1"
+o.rmempty = false
+o.description = T("Pins the proxy host to the main routing table, prefers IPv4 DNS and restarts zapret2. Disable it if Telegram works on this router without it.")
+
 o = s:option(ListValue, "proxy", T("Telegram API proxy"))
 o:value("cloudflare", T("Cloudflare Worker"))
 o:value("google", T("Google Apps Script"))
@@ -429,10 +512,13 @@ o.description = T("Choose how the bot reaches Telegram.")
 o = s:option(Value, "google_url", T("Google Apps Script URL"))
 o.default = ""
 o.placeholder = "https://script.google.com/macros/s/.../exec"
+o:depends("proxy", "google")
 o.description = T("Web App URL of the Google Apps Script proxy. Used when the proxy is 'Google Apps Script'.")
 o = s:option(Value, "api_base", T("API Base URL"))
 o.default = "https://api.telegram.org"
 o.placeholder = "https://api.telegram.org"
+o:depends("proxy", "cloudflare")
+o:depends("proxy", "custom")
 o.description = T("Default is https://api.telegram.org. You may put a Cloudflare Worker or any reverse proxy in front of Telegram.")
 
 raw_option(s, "_token_check", token_widget)
@@ -444,6 +530,14 @@ s.title = T("Telegram proxy (Cloudflare Worker)")
 s.description = T("Telegram Bot API may be blocked in your network. Deploy this Worker and put its address into 'API Base URL' above. A WebSocket proxy (tg-ws-proxy) will not work here - it answers 426 Upgrade Required.")
 
 raw_option(s, "_worker", worker_widget)
+
+-- 1c. Google Apps Script proxy ------------------------------------------------
+
+s = m:section(SimpleSection)
+s.title = T("Telegram proxy (Google Apps Script)")
+s.description = T("Use this proxy when api.telegram.org is blocked and you prefer Google Apps Script. Deploy the script below as a Web App (Execute as: Me, Who has access: Anyone), then paste the /exec URL into 'Google Apps Script URL' above.")
+
+raw_option(s, "_google", google_widget)
 
 -- 2. PC settings ------------------------------------------------------------
 
@@ -517,13 +611,53 @@ s.description = T("Type DELETE and press the button to remove WakeMyPc from this
 raw_option(s, "_delete", delete_widget)
 
 -- Resolve the selected proxy into api_base, then restart the bot.
+--
+-- A fresh cursor is used on purpose: on Lua LuCI the module-level cursor can
+-- still return the value from before Save & Apply, which made the migration
+-- and the api_base update silently do nothing.
 function m.on_after_commit(self)
-	local proxy  = uci:get(CONFIG, "bot", "proxy") or "cloudflare"
-	local google = uci:get(CONFIG, "bot", "google_url") or ""
+	local cu     = require("luci.model.uci").cursor()
+	local proxy  = cu:get(CONFIG, "bot", "proxy")
+	local google = cu:get(CONFIG, "bot", "google_url") or ""
+	local base   = cu:get(CONFIG, "bot", "api_base") or ""
+	local changed = false
 
-	if proxy == "google" and google ~= "" then
-		uci:set(CONFIG, "bot", "api_base", google)
-		uci:commit(CONFIG)
+	-- Migration for configs written before the "proxy" option existed.
+	if not proxy or proxy == "" then
+		if base:find("script.google.com", 1, true) then
+			proxy = "google"
+		else
+			proxy = "cloudflare"
+		end
+		cu:set(CONFIG, "bot", "proxy", proxy)
+		changed = true
+	end
+
+	if proxy == "google" then
+		if google == "" and base:find("script.google.com", 1, true) then
+			google = base
+			cu:set(CONFIG, "bot", "google_url", google)
+			changed = true
+		end
+		if google ~= "" and base ~= google then
+			cu:set(CONFIG, "bot", "api_base", google)
+			changed = true
+		end
+	elseif proxy == "cloudflare" or proxy == "custom" then
+		-- Never overwrite a Cloudflare/custom URL; only fill an empty value.
+		if base == "" then
+			cu:set(CONFIG, "bot", "api_base", "https://api.telegram.org")
+			changed = true
+		end
+	end
+
+	if cu:get(CONFIG, "bot", "route_fix") == nil then
+		cu:set(CONFIG, "bot", "route_fix", "1")
+		changed = true
+	end
+
+	if changed then
+		cu:commit(CONFIG)
 	end
 
 	if bot_running() then

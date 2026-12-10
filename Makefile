@@ -7,7 +7,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-wakemypc
-PKG_VERSION:=1.0.12
+PKG_VERSION:=1.0.13
 PKG_RELEASE:=1
 
 PKG_LICENSE:=MIT
@@ -41,6 +41,7 @@ define Package/luci-app-wakemypc/install
 	$(INSTALL_DIR) $(1)/etc/config
 	$(INSTALL_DIR) $(1)/etc/init.d
 	$(INSTALL_DIR) $(1)/usr/bin
+	$(INSTALL_DIR) $(1)/usr/lib/wakemypc
 	$(INSTALL_DIR) $(1)/usr/lib/lua/luci/controller
 	$(INSTALL_DIR) $(1)/usr/lib/lua/luci/model/cbi
 	$(INSTALL_DIR) $(1)/usr/lib/lua/luci/view/wakemypc
@@ -49,6 +50,7 @@ define Package/luci-app-wakemypc/install
 
 	$(INSTALL_BIN) $(1)/usr/bin/wakemypc
 	$(INSTALL_BIN) $(1)/etc/init.d/wakemypc
+	$(INSTALL_DATA) ./VERSION $(1)/usr/lib/wakemypc/VERSION
 endef
 
 define Package/luci-app-wakemypc/postinst

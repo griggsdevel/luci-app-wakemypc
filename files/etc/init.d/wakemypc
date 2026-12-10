@@ -12,27 +12,43 @@ PROG=/usr/bin/wakemypc
 
 # Router-originated traffic to the API host must use the WAN/main table:
 # WARP/steer policy and a stale zapret2 state can otherwise black-hole it.
+# This workaround is optional (route_fix=1 by default) and idempotent.
 setup_worker_route() {
-	local api_base host ip
+	local route_fix proxy google api_base host ip cur
 
+	route_fix=$(uci -q get wakemypc.bot.route_fix)
+	[ -n "$route_fix" ] || route_fix=1
+	[ "$route_fix" = "1" ] || return 0
+
+	proxy=$(uci -q get wakemypc.bot.proxy)
+	google=$(uci -q get wakemypc.bot.google_url)
 	api_base=$(uci -q get wakemypc.bot.api_base)
+	if [ "$proxy" = "google" ] && [ -n "$google" ]; then
+		api_base="$google"
+	fi
 	[ -n "$api_base" ] || return 0
 
 	host=$(printf '%s' "$api_base" | sed -e 's#^[A-Za-z][A-Za-z0-9+.-]*://##' -e 's#/.*$##' -e 's#:.*$##')
 	[ -n "$host" ] || return 0
 
-	# Cloudflare IPv6 path is broken from many networks; prefer IPv4.
-	uci -q set dhcp.@dnsmasq[0].filter_aaaa='1'
-	uci -q commit dhcp
-	/etc/init.d/dnsmasq restart >/dev/null 2>&1
-	sleep 2
+	# Cloudflare IPv6 path is broken from many networks; prefer IPv4. Only
+	# touch dnsmasq when the option is not already set.
+	cur=$(uci -q get dhcp.@dnsmasq[0].filter_aaaa)
+	if [ "$cur" != "1" ]; then
+		uci -q set dhcp.@dnsmasq[0].filter_aaaa='1'
+		uci -q commit dhcp
+		/etc/init.d/dnsmasq restart >/dev/null 2>&1
+		sleep 2
+	fi
 
 	for ip in $(nslookup "$host" 2>/dev/null | sed -n 's/^Address: *//p' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$'); do
 		ip rule show 2>/dev/null | grep -q "to $ip lookup main" || ip rule add to "$ip" lookup main priority 100
 	done
 
-	# Refresh DPI-bypass engine: a stale nftables/nfqws state can break router TLS.
-	[ -x /etc/init.d/zapret2 ] && /etc/init.d/zapret2 restart >/dev/null 2>&1
+	# Refresh DPI-bypass engine only when it is actually enabled: a stale
+	# nftables/nfqws state can break router TLS.
+	[ -x /etc/init.d/zapret2 ] && /etc/init.d/zapret2 enabled >/dev/null 2>&1 \
+		&& /etc/init.d/zapret2 restart >/dev/null 2>&1
 }
 
 start_service() {

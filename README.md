@@ -76,6 +76,23 @@ Windows wizard repairs a broken key automatically.
 
 No notifications unless you enable **Notify when the PC comes online** in LuCI.
 
+### Telegram proxy (if api.telegram.org is blocked)
+
+Choose the transport in **LuCI → Telegram API proxy**:
+
+- **Cloudflare Worker** — copy the Worker code from LuCI, deploy it at
+  dash.cloudflare.com, paste the `https://...workers.dev` URL into **API Base URL**.
+- **Google Apps Script** — open [`google-apps-script/Code.gs`](google-apps-script/Code.gs),
+  paste it into a new project at script.google.com, deploy as a Web app
+  (*Execute as: Me*, *Who has access: Anyone*) and paste the `/exec` URL into
+  **Google Apps Script URL**. The 1.0.13 script forwards the `getUpdates` offset,
+  so Telegram really acknowledges processed commands — redeploy it after
+  updating from 1.0.12.
+- **Custom URL** — any reverse proxy that forwards `/bot<token>/<method>`.
+
+The update offset is stored in `/etc/wakemypc.offset`, so a reboot does not
+replay old commands.
+
 ### Where to get the values
 
 | Value | Where |
@@ -162,6 +179,24 @@ OpenWrt 21.02+ · зависимости ставятся сами · бот с�
 | `♻️ Перезагрузить ПК` | `shutdown /r /t 5` |
 
 Уведомлений нет, пока не включишь **Уведомлять о включении ПК** в LuCI.
+
+### Прокси для Telegram (если api.telegram.org заблокирован)
+
+Транспорт выбирается в **LuCI → Прокси для Telegram**:
+
+- **Cloudflare Worker** — скопируй код Worker'а из LuCI, разверни на
+  dash.cloudflare.com и вставь адрес `https://...workers.dev` в **Базовый URL API**.
+- **Google Apps Script** — открой [`google-apps-script/Code.gs`](google-apps-script/Code.gs),
+  вставь его в новый проект на script.google.com, разверни как Web app
+  (*Execute as: Me*, *Who has access: Anyone*) и вставь URL, оканчивающийся на
+  `/exec`, в **Google Apps Script URL**. Скрипт из 1.0.13 передаёт `offset` в
+  `getUpdates`, поэтому Telegram реально подтверждает обработанные команды —
+  переразверни скрипт после обновления с 1.0.12.
+- **Custom URL** — любой обратный прокси, который пробрасывает
+  `/bot<token>/<method>`.
+
+Offset обновлений хранится в `/etc/wakemypc.offset`, поэтому после перезагрузки
+старые команды не проигрываются заново.
 
 ### Где взять данные
 

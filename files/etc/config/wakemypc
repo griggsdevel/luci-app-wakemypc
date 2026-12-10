@@ -1,9 +1,12 @@
 config bot 'bot'
 	option enabled '0'
 	option notify '0'
+	option route_fix '1'
 	option lang 'auto'
 	option token ''
 	option allowed_id ''
+	option proxy 'cloudflare'
+	option google_url ''
 	option api_base 'https://api.telegram.org'
 
 config pc 'pc'

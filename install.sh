@@ -227,6 +227,51 @@ else
 	say "→ Язык / Language: $LANG_CHOICE (можно изменить в LuCI)"
 fi
 
+# --- 5b. Config migration --------------------------------------------------
+# Existing configs are preserved; only options added in 1.0.13 are filled in.
+
+uci_ensure() {
+	_opt="$1"
+	_def="$2"
+
+	if ! uci -q get "wakemypc.bot.$_opt" >/dev/null 2>&1; then
+		uci -q set "wakemypc.bot.$_opt=$_def"
+		return 0
+	fi
+	return 1
+}
+
+CFG_CHANGED=0
+uci_ensure proxy 'cloudflare' && CFG_CHANGED=1
+uci_ensure google_url '' && CFG_CHANGED=1
+uci_ensure route_fix '1' && CFG_CHANGED=1
+
+PROXY=$(uci -q get wakemypc.bot.proxy)
+GOOGLE=$(uci -q get wakemypc.bot.google_url)
+API_BASE=$(uci -q get wakemypc.bot.api_base)
+
+case "$API_BASE" in
+	*script.google.com*)
+		if [ -z "$PROXY" ] || [ "$PROXY" = "cloudflare" ]; then
+			uci -q set wakemypc.bot.proxy='google'
+			PROXY='google'
+			CFG_CHANGED=1
+		fi
+		if [ -z "$GOOGLE" ]; then
+			uci -q set wakemypc.bot.google_url="$API_BASE"
+			GOOGLE="$API_BASE"
+			CFG_CHANGED=1
+		fi
+		;;
+esac
+
+if [ "$PROXY" = "google" ] && [ -n "$GOOGLE" ] && [ "$API_BASE" != "$GOOGLE" ]; then
+	uci -q set wakemypc.bot.api_base="$GOOGLE"
+	CFG_CHANGED=1
+fi
+
+[ "$CFG_CHANGED" = "1" ] && uci commit wakemypc
+
 # --- 6. Files ---------------------------------------------------------------
 
 mkdir -p /usr/lib/lua/luci/controller \
@@ -250,6 +295,10 @@ fetch "$RAW/files/usr/lib/lua/luci/view/wakemypc/theme.htm" /usr/lib/lua/luci/vi
 	|| say "⚠️  theme.htm не скачан — страница будет без оформления"
 fetch "$RAW/files/root/README.txt" /root/README.txt \
 	|| say "⚠️  README.txt не скачан (не критично)"
+fetch "$RAW/VERSION" /usr/lib/wakemypc/VERSION \
+	|| say "⚠️  VERSION не скачан (версия пакета будет неизвестна)"
+fetch "$RAW/files/usr/lib/wakemypc/google-apps-script.gs" /usr/lib/wakemypc/google-apps-script.gs \
+	|| say "⚠️  google-apps-script.gs не скачан (код прокси в LuCI будет недоступен)"
 fetch "$RAW/uninstall.sh" /usr/lib/wakemypc/uninstall.sh \
 	|| say "⚠️  uninstall.sh не скачан (удаление из LuCI будет недоступно)"
 fetch "$RAW/update.sh" /usr/lib/wakemypc/update.sh \
@@ -290,6 +339,12 @@ if [ -f "$KEY" ]; then
 	rm -f "$KEY.pub"
 	ssh-keygen -y -f "$KEY" > "$KEY.pub" 2>/dev/null || true
 	chmod 644 "$KEY.pub" 2>/dev/null
+fi
+
+# --- 6c. Keep the update offset if an older release left one in /tmp --------
+
+if [ ! -f /etc/wakemypc.offset ] && [ -f /tmp/wakemypc.offset ]; then
+	cp /tmp/wakemypc.offset /etc/wakemypc.offset 2>/dev/null && touch /etc/wakemypc.bootstrap
 fi
 
 # --- 7. Autostart (but do NOT start) ---------------------------------------
